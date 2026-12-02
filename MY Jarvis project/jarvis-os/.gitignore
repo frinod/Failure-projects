@@ -1,0 +1,131 @@
+# -- Secrets --------------------------------------------------
+.env
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# -- Python ---------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+MANIFEST
+
+# -- Virtual environments -------------------------------------
+venv/
+.venv/
+env/
+ENV/
+.env.bak
+
+# -- Testing --------------------------------------------------
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+nosetests.xml
+test-results/
+
+# -- Logs -----------------------------------------------------
+*.log
+logs/
+backend/logs/
+server.log
+server_test.log
+dev_server.log
+
+# -- Node / Frontend ------------------------------------------
+node_modules/
+.next/
+.nuxt/
+.cache/
+.parcel-cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# -- IDEs -----------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# -- Jupyter --------------------------------------------------
+.ipynb_checkpoints/
+*.ipynb
+
+# -- Database -------------------------------------------------
+*.db
+*.sqlite
+*.sqlite3
+
+# -- Temporary files ------------------------------------------
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+tmp_orch.txt
+
+# -- ML Models (large binaries — store separately) ------------
+backend/models/*.pkl
+backend/models/*.meta
+
+# -- Generated / cache files ----------------------------------
+instruments_cache.json
+backend/autotest_patches.json
+backend/patch_mi_result.txt
+backend/jarvis_paper_trading.json
+
+# -- Dev/debug scripts (not production code) ------------------
+backend/diagnose.py
+backend/forecaster_test.py
+backend/live_validate.py
+backend/patch_mi.py
+backend/track_trades.py
+
+# -- Old backup snapshots -------------------------------------
+backup_v1restore/
+workspace/
+
+# -- Build artifacts ------------------------------------------
+*.pyc
+*.pyo
+*.pyd
+*.whl
+
+# -- TypeScript build -----------------------------------------
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# -- OS -------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Desktop.ini
