@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Paper Trader — Trading Terminal</title>
+<style>
+  :root{--bg:#0b0f17;--panel:#141b26;--panel2:#1b2433;--line:#263141;--txt:#e6edf3;
+    --muted:#8b98a9;--accent:#4f9dff;--green:#36d399;--red:#f87272;--amber:#fbbd23;--purple:#a78bfa;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:13px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;
+    background:var(--panel);border-bottom:1px solid var(--line);}
+  header h1{font-size:15px;margin:0;letter-spacing:.3px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);}
+  .dot.on{background:var(--green);box-shadow:0 0 8px var(--green);}
+  .spacer{flex:1;}
+  .switch{display:flex;background:var(--panel2);border-radius:8px;padding:3px;}
+  .switch button{background:none;border:none;color:var(--muted);cursor:pointer;
+    padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600;}
+  .switch button.active{background:var(--accent);color:#fff;}
+  /* terminal grid */
+  .terminal{display:grid;grid-template-columns:220px 1fr 300px;gap:10px;padding:10px;height:calc(100vh - 54px);}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;}
+  .panel h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);}
+  .scroll{overflow:auto;}
+  /* watchlist */
+  .wl-item{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;cursor:pointer;}
+  .wl-item:hover{background:var(--panel2);}
+  .wl-item.sel{background:var(--panel2);border-left:2px solid var(--accent);}
+  .wl-sym{font-weight:600;}
+  .wl-px{text-align:right;}
+  .pos{color:var(--green);}.neg{color:var(--red);}
+  /* chart */
+  .chart-head{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+  .chart-head .px{font-size:24px;font-weight:700;}
+  .tf{display:flex;gap:4px;}
+  .tf button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:5px;padding:3px 9px;cursor:pointer;font-size:11px;}
+  .tf button.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  canvas{width:100%;display:block;background:var(--bg);border-radius:6px;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line);}
+  td{padding:5px 6px;border-bottom:1px dashed var(--line);}
+  td.r,th.r{text-align:right;}
+  /* order ticket */
+  .seg{display:flex;gap:4px;margin-bottom:8px;}
+  .seg button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:6px;padding:8px;cursor:pointer;font-weight:700;}
+  .seg button.buy.active{background:var(--green);color:#06281d;border-color:var(--green);}
+  .seg button.sell.active{background:var(--red);color:#2a0b0b;border-color:var(--red);}
+  .seg button.t.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  label{display:block;color:var(--muted);font-size:11px;margin:8px 0 3px;}
+  input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    border-radius:6px;padding:8px;font:inherit;}
+  .place{width:100%;margin-top:12px;border:none;border-radius:7px;padding:11px;
+    font-weight:700;cursor:pointer;color:#fff;}
+  .place.buy{background:var(--green);color:#06281d;}
+  .place.sell{background:var(--red);}
+  .msg{font-size:11px;color:var(--muted);margin-top:8px;min-height:14px;}
+  .bar{display:flex;gap:18px;padding:8px 12px;background:var(--panel2);border-radius:8px;font-size:12px;}
+  .bar .k{color:var(--muted);}
+  .badge{font-size:10px;padding:1px 6px;border-radius:10px;}
+  .st-pending{background:rgba(251,189,35,.2);color:var(--amber);}
+  .st-filled{background:rgba(54,211,153,.2);color:var(--green);}
+  .st-rejected,.st-cancelled{background:rgba(248,114,114,.2);color:var(--red);}
+  .link{color:var(--accent);cursor:pointer;font-size:11px;}
+  /* org view reuse */
+  .dept{margin-bottom:16px;}.dept h4{margin:0 0 8px;color:var(--purple);font-size:12px;text-transform:uppercase;}
+  .bots{display:flex;gap:10px;flex-wrap:wrap;}
+  .bot{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;width:190px;position:relative;}
+  .bot.active{border-color:var(--accent);}.bot.bottleneck{border-color:var(--amber);box-shadow:0 0 10px rgba(251,189,35,.4);}
+  .bot .name{font-weight:700;}.bot .role{color:var(--muted);font-size:10px;margin:3px 0 6px;min-height:28px;}
+  .b-idle{background:#2a3341;color:var(--muted);}.b-analyzing{background:rgba(79,157,255,.2);color:var(--accent);}
+  .b-debating{background:rgba(167,139,250,.2);color:var(--purple);}.b-auditing{background:rgba(54,211,153,.2);color:var(--green);}
+  .inst{position:absolute;top:8px;right:10px;font-size:10px;color:var(--muted);}
+  .note{font-size:10px;color:var(--muted);font-style:italic;}
+  main.org{padding:14px;max-width:1100px;margin:0 auto;}
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="dot"></span>
+  <h1>PAPER TRADER · Terminal</h1>
+  <span class="muted" id="mkt">—</span>
+  <div class="spacer"></div>
+  <div class="switch">
+    <button id="t-pro" class="active" onclick="setView('pro')">Terminal</button>
+    <button id="t-org" onclick="setView('org')">Virtual HQ</button>
+  </div>
+  <a href="/simulator" style="color:var(--amber);text-decoration:none;font-size:12px;margin-left:10px;"
+     title="Synthetic exchange simulator (not real)">⚡ Simulator</a>
+</header>
+<div id="indices" style="display:flex;gap:18px;padding:6px 16px;background:var(--panel2);
+  border-bottom:1px solid var(--line);font-size:12px;overflow-x:auto;white-space:nowrap;"></div>
+
+<!-- TERMINAL VIEW -->
+<div id="view-pro" class="terminal">
+  <!-- LEFT: watchlist -->
+  <div class="col">
+    <div class="panel scroll" style="flex:1;">
+      <h3>Watchlist</h3>
+      <div id="watchlist"></div>
+    </div>
+    <div class="panel">
+      <h3>Holdings</h3>
+      <div class="kv" style="display:flex;justify-content:space-between;"><span class="k muted">Equity</span><span id="h-eq">—</span></div>
+      <div class="kv" style="display:flex;justify-content:space-between;"><span class="k muted">Cash</span><span id="h-cash">—</span></div>
+      <div class="kv" style="display:flex;justify-content:space-between;"><span class="k muted">Realised</span><span id="h-pnl">—</span></div>
+    </div>
+  </div>
+
+  <!-- CENTER: chart + positions + orders -->
+  <div class="col">
+    <div class="panel">
+      <div class="chart-head">
+        <div><div class="muted" id="c-sym">—</div><div class="px" id="c-px">—</div></div>
+        <div class="muted" id="c-chg">—</div>
+        <div class="spacer"></div>
+        <div class="tf" id="tf">
+          <button data-i="5m" class="active">5m</button>
+          <button data-i="15m">15m</button>
+          <button data-i="1d">1D</button>
+        </div>
+      </div>
+      <canvas id="chart" height="300"></canvas>
+    </div>
+    <div class="panel scroll" style="max-height:180px;">
+      <h3>Open Positions</h3>
+      <table><thead><tr><th>Symbol</th><th class="r">Qty</th><th class="r">Avg</th>
+        <th class="r">LTP</th><th class="r">P&L</th></tr></thead>
+        <tbody id="positions"><tr><td colspan="5" class="muted">No open positions.</td></tr></tbody></table>
+    </div>
+    <div class="panel scroll" style="max-height:170px;">
+      <h3>Orders & Order Book</h3>
+      <table><thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Type</th>
+        <th class="r">Qty</th><th class="r">Price</th><th>Status</th><th></th></tr></thead>
+        <tbody id="orders"><tr><td colspan="8" class="muted">No orders yet.</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <!-- RIGHT: order ticket + analysis -->
+  <div class="col">
+    <div class="panel">
+      <h3>Order Ticket</h3>
+      <div class="seg">
+        <button id="side-buy" class="buy active" onclick="setSide('buy')">BUY</button>
+        <button id="side-sell" class="sell" onclick="setSide('sell')">SELL</button>
+      </div>
+      <div class="seg">
+        <button id="type-market" class="t active" onclick="setType('market')">MARKET</button>
+        <button id="type-limit" class="t" onclick="setType('limit')">LIMIT</button>
+        <button id="type-slm" class="t" onclick="setType('sl_m')">SL-M</button>
+        <button id="type-sll" class="t" onclick="setType('sl_l')">SL-L</button>
+      </div>
+      <div class="seg">
+        <button id="prod-cnc" class="t active" onclick="setProduct('cnc')">CNC</button>
+        <button id="prod-mis" class="t" onclick="setProduct('mis')">MIS</button>
+      </div>
+      <label>Symbol</label><input id="o-sym" value="RELIANCE" />
+      <label>Quantity</label><input id="o-qty" value="10" />
+      <div id="limit-row" style="display:none;"><label>Limit Price</label><input id="o-limit" value="0" /></div>
+      <div id="trig-row" style="display:none;"><label>Trigger Price</label><input id="o-trig" value="0" /></div>
+      <button id="place" class="place buy" onclick="placeOrder()">BUY RELIANCE</button>
+      <div class="msg" id="o-msg"></div>
+    </div>
+    <div class="panel scroll" style="flex:1;">
+      <h3>Analysis & Debate</h3>
+      <button class="link" onclick="analyze()">↻ Analyze</button>
+      <button class="link" onclick="runDebate()" style="margin-left:10px;">⚖ Run Debate</button>
+      <div style="margin-top:8px;">
+        <div style="display:flex;justify-content:space-between;"><span class="muted">Signal</span><span id="a-sig">—</span></div>
+        <div style="display:flex;justify-content:space-between;"><span class="muted">RSI</span><span id="a-rsi">—</span></div>
+        <div style="display:flex;justify-content:space-between;"><span class="muted">P(up)/P(down)</span><span id="a-mc">—</span></div>
+        <div style="display:flex;justify-content:space-between;"><span class="muted">Reward:Risk</span><span id="a-rr">—</span></div>
+        <div style="display:flex;justify-content:space-between;"><span class="muted">News</span><span id="a-news">—</span></div>
+      </div>
+      <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line);">
+        <div class="muted">Verdict</div>
+        <div id="d-verdict" style="font-size:18px;font-weight:800;">—</div>
+        <div class="muted" id="d-rat" style="margin-top:4px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ORG VIEW -->
+<main id="view-org" class="org" style="display:none;">
+  <div style="display:flex;align-items:center;margin-bottom:10px;">
+    <div><b>Virtual Headquarters</b>
+      <div class="muted">Mode: <span id="org-mode">—</span> · instances: <span id="org-inst">—</span>
+        · scan pool: <span id="org-pool">—</span></div></div>
+    <div class="spacer"></div>
+    <select id="hire-bot" style="width:auto;">
+      <option>CandleBot</option><option>ChartBot</option><option>QuantBot</option>
+      <option>NewsBot</option><option>BullBot</option><option>BearBot</option></select>
+    <button class="link" style="margin-left:8px;" onclick="hire()">+ Hire</button>
+  </div>
+  <div id="org"></div>
+  <div class="muted" id="hire-msg"></div>
+</main>
+
+<script>
+let view="pro", side="buy", otype="market", product="cnc", symbol="RELIANCE", tf="5m";
+const $=id=>document.getElementById(id);
+const fmt=n=>(n===null||n===undefined||n==="")?"—":(typeof n==="number"?n.toLocaleString(undefined,{maximumFractionDigits:2}):n);
+async function jget(u){const r=await fetch(u);return r.json();}
+async function jpost(u,b){const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return r.json();}
+
+function setView(v){view=v;
+  $("view-pro").style.display=v==="pro"?"grid":"none";
+  $("view-org").style.display=v==="org"?"block":"none";
+  $("t-pro").classList.toggle("active",v==="pro");$("t-org").classList.toggle("active",v==="org");}
+function setSide(s){side=s;$("side-buy").classList.toggle("active",s==="buy");
+  $("side-sell").classList.toggle("active",s==="sell");
+  $("place").className="place "+s;updatePlaceLabel();}
+function setType(t){otype=t;
+  ["market","limit","slm","sll"].forEach(x=>{const id="type-"+x.replace("slm","slm").replace("sll","sll");});
+  $("type-market").classList.toggle("active",t==="market");
+  $("type-limit").classList.toggle("active",t==="limit");
+  $("type-slm").classList.toggle("active",t==="sl_m");
+  $("type-sll").classList.toggle("active",t==="sl_l");
+  $("limit-row").style.display=(t==="limit"||t==="sl_l")?"block":"none";
+  $("trig-row").style.display=(t==="sl_m"||t==="sl_l")?"block":"none";}
+function setProduct(p){product=p;$("prod-cnc").classList.toggle("active",p==="cnc");
+  $("prod-mis").classList.toggle("active",p==="mis");}
+function updatePlaceLabel(){$("place").textContent=`${side.toUpperCase()} ${$("o-sym").value}`;}
+
+// Watchlist
+const UNIVERSE=["RELIANCE","TCS","INFY","HDFCBANK","ICICIBANK","SBIN","ITC","LT","AXISBANK","HINDUNILVR"];
+async function refreshWatchlist(){
+  const wl=$("watchlist"); if(!wl.children.length){
+    wl.innerHTML=UNIVERSE.map(s=>`<div class="wl-item" id="wl-${s}" onclick="selectSymbol('${s}')">
+      <span class="wl-sym">${s}</span><span class="wl-px" id="wlp-${s}">…</span></div>`).join("");
+  }
+  UNIVERSE.forEach(async s=>{
+    try{const q=await jget(`/quote/${s}`);
+      const el=$(`wlp-${s}`); if(!el)return;
+      const chg=q.change_pct||0;
+      el.innerHTML=`${fmt(q.price)} <span class="${chg>=0?'pos':'neg'}" style="font-size:11px;">${chg>=0?'+':''}${chg}%</span>`;
+    }catch(e){}
+  });
+}
+function selectSymbol(s){symbol=s;$("o-sym").value=s;updatePlaceLabel();
+  document.querySelectorAll('.wl-item').forEach(e=>e.classList.remove('sel'));
+  const el=$(`wl-${s}`); if(el)el.classList.add('sel');
+  loadChart(); analyze();}
+
+// Chart (candlestick on canvas)
+async function loadChart(){
+  $("c-sym").textContent=symbol;
+  try{
+    const d=await jget(`/chart/${symbol}?interval=${tf}&lookback=${tf==='1d'?'1y':'5d'}`);
+    const c=d.candles||[]; drawCandles(c);
+    if(c.length){const last=c[c.length-1];$("c-px").textContent=fmt(last.c);
+      const first=c[0].c, chg=((last.c-first)/first*100);
+      $("c-chg").innerHTML=`<span class="${chg>=0?'pos':'neg'}">${chg>=0?'+':''}${chg.toFixed(2)}%</span>`;}
+  }catch(e){}
+}
+function drawCandles(candles){
+  const cv=$("chart"); const w=cv.clientWidth; cv.width=w; const h=cv.height;
+  const ctx=cv.getContext("2d"); ctx.clearRect(0,0,w,h);
+  if(!candles.length)return;
+  const data=candles.slice(-120);
+  const hi=Math.max(...data.map(c=>c.h)), lo=Math.min(...data.map(c=>c.l));
+  const pad=(hi-lo)*0.08||1; const top=hi+pad, bot=lo-pad;
+  const y=v=>h-((v-bot)/(top-bot))*h;
+  const cw=w/data.length, bw=Math.max(1,cw*0.6);
+  data.forEach((c,i)=>{
+    const x=i*cw+cw/2; const up=c.c>=c.o;
+    ctx.strokeStyle=up?"#36d399":"#f87272"; ctx.fillStyle=up?"#36d399":"#f87272";
+    ctx.beginPath(); ctx.moveTo(x,y(c.h)); ctx.lineTo(x,y(c.l)); ctx.stroke();
+    const yo=y(c.o), yc=y(c.c); ctx.fillRect(x-bw/2,Math.min(yo,yc),bw,Math.max(1,Math.abs(yc-yo)));
+  });
+  // price axis labels
+  ctx.fillStyle="#8b98a9"; ctx.font="10px sans-serif";
+  ctx.fillText(top.toFixed(1),2,10); ctx.fillText(bot.toFixed(1),2,h-3);
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest("#tf") && e.target.dataset.i){
+    tf=e.target.dataset.i;
+    document.querySelectorAll("#tf button").forEach(b=>b.classList.toggle("active",b.dataset.i===tf));
+    loadChart();
+  }
+});
+
+// Order placement
+async function placeOrder(){
+  const body={symbol:$("o-sym").value.trim().toUpperCase(),side:side,
+    quantity:parseInt($("o-qty").value||"0"),order_type:otype,product:product,
+    limit_price:(otype==="limit"||otype==="sl_l")?parseFloat($("o-limit").value||"0"):0,
+    trigger_price:(otype==="sl_m"||otype==="sl_l")?parseFloat($("o-trig").value||"0"):0};
+  try{const o=await jpost("/paper/order",body);
+    $("o-msg").textContent=`${o.side} ${o.quantity} ${o.symbol} [${o.order_type}/${o.product}] → ${o.status}`+
+      (o.reason?` · ${o.reason}`:(o.status==='filled'?` @ ${o.fill_price}`:''));
+    refreshPositions(); refreshOrders();
+  }catch(e){$("o-msg").textContent="order error";}
+}
+async function refreshIndices(){
+  try{const d=await jget("/market/indices");
+    $("indices").innerHTML=d.indices.map(x=>{
+      const c=x.change_pct; const cls=c>=0?'pos':'neg';
+      return `<span><b>${x.name}</b> ${x.value?x.value.toLocaleString(undefined,{maximumFractionDigits:2}):'—'}
+        <span class="${cls}">${c!=null?(c>=0?'+':'')+c+'%':''}</span></span>`;}).join("");
+  }catch(e){}
+}
+async function cancelOrder(id){await jpost("/paper/cancel",{order_id:id});refreshOrders();}
+
+async function refreshPositions(){
+  try{const p=await jget("/paper/positions");
+    $("h-eq").textContent=fmt(p.equity);$("h-cash").textContent=fmt(p.cash);
+    const pnl=p.realised_pnl||0; $("h-pnl").innerHTML=`<span class="${pnl>=0?'pos':'neg'}">${fmt(pnl)}</span>`;
+    const tb=$("positions");
+    if(!p.positions||!p.positions.length){tb.innerHTML='<tr><td colspan="5" class="muted">No open positions.</td></tr>';return;}
+    tb.innerHTML=p.positions.map(x=>{const u=x.unrealised_pnl||0;
+      return `<tr><td>${x.symbol}</td><td class="r">${x.quantity}</td><td class="r">${fmt(x.avg_cost)}</td>
+        <td class="r">${fmt(x.last_price)}</td><td class="r ${u>=0?'pos':'neg'}">${fmt(u)} (${x.unrealised_pnl_pct||0}%)</td></tr>`;}).join("");
+  }catch(e){}
+}
+async function refreshOrders(){
+  try{const d=await jget("/paper/orders"); const tb=$("orders");
+    if(!d.orders||!d.orders.length){tb.innerHTML='<tr><td colspan="8" class="muted">No orders yet.</td></tr>';return;}
+    tb.innerHTML=d.orders.slice(0,12).map(o=>{
+      const t=new Date(o.timestamp*1000).toLocaleTimeString();
+      const px=o.order_type==='limit'?o.limit_price:(o.fill_price||o.requested_price);
+      const cancel=o.status==='pending'?`<span class="link" onclick="cancelOrder('${o.id}')">cancel</span>`:'';
+      return `<tr><td>${t}</td><td>${o.symbol}</td><td class="${o.side==='buy'?'pos':'neg'}">${o.side}</td>
+        <td>${o.order_type}</td><td class="r">${o.quantity}</td><td class="r">${fmt(px)}</td>
+        <td><span class="badge st-${o.status}">${o.status}</span></td><td>${cancel}</td></tr>`;}).join("");
+  }catch(e){}
+}
+
+// Analysis + debate
+async function analyze(){
+  try{const a=await jget(`/analyze/${symbol}?news=true`);
+    const t=a.technical||{},mc=a.montecarlo||{},rk=a.risk||{},n=a.news||{};
+    $("a-sig").textContent=t.signal||"—";$("a-rsi").textContent=t.rsi??"—";
+    $("a-mc").textContent=`${mc.prob_up??"—"}% / ${mc.prob_down??"—"}%`;
+    $("a-rr").textContent=rk.reward_risk??"—";
+    $("a-news").textContent=n.bias?`${n.bias} (${n.scored_count||0} hl)`:"—";
+  }catch(e){}
+}
+async function runDebate(){
+  $("d-verdict").textContent="…";
+  try{const d=await jget(`/debate/${symbol}`);const v=d.verdict||"—";
+    $("d-verdict").textContent=v.toUpperCase();
+    $("d-verdict").style.color=v==='approve'?'var(--green)':v==='reject'?'var(--red)':'var(--amber)';
+    $("d-rat").textContent=d.final_ruling?d.final_ruling.rationale:"";
+  }catch(e){$("d-verdict").textContent="error";}
+}
+
+// Org view
+async function refreshOrg(){
+  if(view!=="org")return;
+  try{const a=await jget("/agents/status");
+    $("org-mode").textContent=a.controller_mode;$("org-inst").textContent=a.total_instances;
+    $("org-pool").textContent=a.worker_pool?a.worker_pool.pool_size+" workers":"—";
+    const wrap=$("org");wrap.innerHTML="";
+    for(const[dept,bots]of Object.entries(a.departments)){
+      const d=document.createElement("div");d.className="dept";d.innerHTML=`<h4>${dept}</h4>`;
+      const row=document.createElement("div");row.className="bots";
+      bots.forEach(b=>{const el=document.createElement("div");
+        el.className="bot"+(b.status!=="idle"?" active":"")+(b.bottleneck?" bottleneck":"");
+        el.innerHTML=`<div class="inst">×${b.instances}</div><div class="name">${b.name}</div>
+          <div class="role">${b.role}</div><span class="badge b-${b.status}">${b.status}</span>`;
+        row.appendChild(el);});
+      d.appendChild(row);wrap.appendChild(d);}
+  }catch(e){}
+}
+async function hire(){const r=await jpost("/agents/hire",{bot:$("hire-bot").value});
+  $("hire-msg").textContent=r.ok?`${r.bot} → ${r.instances}. ${r.note}`:r.error;refreshOrg();}
+
+async function health(){try{await jget("/health");$("dot").classList.add("on");
+  const m=await jget("/market/status");$("mkt").textContent=m.state.toUpperCase();
+  }catch(e){$("dot").classList.remove("on");}}
+
+// boot
+$("o-sym").addEventListener("input",updatePlaceLabel);
+selectSymbol("RELIANCE"); health(); refreshWatchlist(); refreshPositions(); refreshOrders(); refreshIndices();
+setInterval(health,15000); setInterval(refreshWatchlist,8000);
+setInterval(refreshPositions,6000); setInterval(refreshOrders,6000);
+setInterval(refreshOrg,2000); setInterval(loadChart,30000); setInterval(refreshIndices,10000);
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "_note": "Fill this from the official NSE/BSE trading-holiday circular. Dates are YYYY-MM-DD. Weekends are detected automatically.",
+  "holidays": [],
+  "special_sessions": []
+}

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Market Flow</title>
+<style>
+:root{--bg:#03070c;--up:#16e08a;--dn:#ff4d5e;--cyan:#00e5ff;--text:#cfe6f2;--dim:#6f8da0;--amber:#ffb020}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font:12px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+a{color:var(--cyan);text-decoration:none}
+#bar{position:absolute;top:0;left:0;right:0;height:38px;display:flex;gap:12px;align-items:center;padding:0 14px;z-index:5;border-bottom:1px solid rgba(0,229,255,.14);background:rgba(3,7,12,.8)}
+.logo{font-weight:700;letter-spacing:.2em;color:var(--cyan)}.pill{padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid rgba(255,176,32,.5);color:var(--amber)}
+#cv{position:absolute;left:0;top:38px;width:100%;height:calc(100% - 38px)}
+#ui{position:absolute;left:0;top:38px;width:100%;height:calc(100% - 38px);pointer-events:none}
+.tile{position:absolute;pointer-events:auto;border:1px solid;border-radius:6px;padding:4px 7px;backdrop-filter:blur(2px);overflow:hidden;cursor:default}
+.tile.b{border-color:rgba(22,224,138,.45);background:rgba(22,224,138,.07)}.tile.r{border-color:rgba(255,77,94,.45);background:rgba(255,77,94,.07)}.tile.n{border-color:rgba(111,141,160,.4);background:rgba(111,141,160,.06)}
+.tile .s{font-weight:700;display:flex;justify-content:space-between}.tile .v{font-size:10px;color:var(--dim)}
+.mbar{height:4px;background:rgba(255,255,255,.08);margin-top:3px;border-radius:2px;position:relative}.mbar i{position:absolute;top:0;height:100%;border-radius:2px}
+.card{position:absolute;pointer-events:auto;border:1px solid;border-radius:10px;padding:7px 10px;line-height:1.25;display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+.card.b{border-color:rgba(22,224,138,.55);background:linear-gradient(135deg,rgba(22,224,138,.22),rgba(5,20,15,.85))}
+.card.r{border-color:rgba(255,77,94,.55);background:linear-gradient(135deg,rgba(255,77,94,.22),rgba(25,6,9,.85))}
+.badge{display:inline-block;padding:3px 12px;border-radius:4px;font-weight:800;letter-spacing:.1em;color:#02110a;margin:4px 0}
+.card.b .badge{background:var(--up)}.card.r .badge{background:var(--dn);color:#1a0306}
+.card h4{font-size:14px;letter-spacing:.04em}.card .k{color:var(--dim);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.card .num{font-family:ui-monospace,Menlo,monospace}.card{overflow:hidden}.card>div{min-width:0;min-height:0}.card .sp{position:relative}.card canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{font-size:10px;padding:1px 6px;border:1px solid currentColor;border-radius:3px}
+#legend{position:absolute;left:14px;bottom:10px;color:var(--dim);font-size:11px;max-width:640px;z-index:4}
+</style></head><body>
+<div id="bar"><span class="logo">NEXUS FLOW</span><a href="/ai">AI Command Center</a><a href="/">Terminal</a><span class="pill">SIMULATED DATA - PAPER ONLY</span><span id="meta" style="color:var(--dim)"></span></div>
+<canvas id="cv"></canvas><div id="ui"></div>
+<div id="legend">Each symbol fans out from the origin as a bundle of paths. Green rises with bullish bias, red falls with bearish bias, from six transparent technical votes (trend, momentum, VWAP). It is a bias read, not a prediction. The committee verdict appears on a card once a strategy produces a trade candidate. Not investment advice.</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),ui=document.getElementById('ui');
+let rows=[],W=0,H=0,dpr=devicePixelRatio||1,paths=[],T=0;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=(x,d=2)=>x==null?'-':Number(x).toFixed(d);
+function resize(){W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);layout()}
+addEventListener('resize',resize);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+// layout: origin -> judge column (x1) -> tiles (x2) -> cards (x3)
+let L={};
+function layout(){
+  if(!rows.length||!W)return;
+  const narrow=W<900, pad=14, top=pad, bot=H-34;
+  L.ox=narrow?24:W*0.05; L.oy=(top+bot)/2; L.jx=narrow?W*.45:W*.36; L.tx=narrow?W*.5:W*.42; L.tw=narrow?W*.48:W*.17; L.cx=narrow?W:W*.62; L.cw=narrow?0:W*.37;
+  const n=rows.length, rh=Math.min(54,(bot-top)/n-4), gap=(bot-top-rh*n)/(n+1);
+  rows.forEach((r,i)=>{r.ty=top+gap+i*(rh+gap);r.th=rh;r.cy=r.ty+rh/2});
+  paths=[];seed=7;
+  rows.forEach(r=>{const k=Math.round(6+Math.abs(r.score)*14);
+    for(let j=0;j<k;j++)paths.push({r,y1:L.oy+(rnd()-.5)*40*(1-Math.abs(r.score)),j:(rnd()-.5)*r.th*.9,w:.4+rnd()*.9,a:.12+rnd()*.35,ph:rnd(),sp:.1+rnd()*.25,bend:.35+rnd()*.3})});
+  draw_ui();
+}
+function col(r,a){return r.score>0.05?`rgba(22,224,138,${a})`:r.score<-0.05?`rgba(255,77,94,${a})`:`rgba(150,175,190,${a*.7})`}
+function bez(x0,y0,x1,y1,t,bend=.5){const cx=x0+(x1-x0)*bend,a=1-t;const c1x=cx,c1y=y0,c2x=cx,c2y=y1;return[a*a*a*x0+3*a*a*t*c1x+3*a*t*t*c2x+t*t*t*x1,a*a*a*y0+3*a*a*t*c1y+3*a*t*t*c2y+t*t*t*y1]}
+function frame(ts){
+  T=ts/1000;ctx.clearRect(0,0,W,H);if(!rows.length){requestAnimationFrame(frame);return}
+  ctx.globalCompositeOperation='lighter';
+  paths.forEach(p=>{const r=p.r,y2=r.cy+p.j;
+    ctx.beginPath();for(let i=0;i<=40;i++){const t=i/40,[x,y]=bez(L.ox,L.oy,L.jx,y2,t,p.bend);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+    ctx.strokeStyle=col(r,p.a*(.5+.5*Math.min(1,Math.abs(r.score)*1.6+.2)));ctx.lineWidth=p.w;ctx.stroke();
+    const t=(T*p.sp+p.ph)%1,[x,y]=bez(L.ox,L.oy,L.jx,y2,t,p.bend);ctx.fillStyle=col(r,.9);ctx.fillRect(x-1,y-1,2,2)});
+  // judge column
+  ctx.globalCompositeOperation='source-over';
+  const jt=Math.min(...rows.map(r=>r.ty)),jb=Math.max(...rows.map(r=>r.ty+r.th));
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.5;ctx.strokeRect(L.jx-3,jt,6,jb-jt);
+  ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(L.ox,L.oy,4,0,7);ctx.fill();
+  ctx.fillStyle='#6f8da0';ctx.font='10px system-ui';ctx.fillText('BOSS JUDGE',L.jx-30,jt-6);ctx.fillText('ORIGIN',L.ox-10,L.oy+18);
+  // judge -> tiles, tiles -> cards
+  ctx.globalCompositeOperation='lighter';
+  rows.forEach(r=>{ctx.beginPath();ctx.moveTo(L.jx,r.cy);ctx.lineTo(L.tx,r.cy);ctx.strokeStyle=col(r,.5);ctx.lineWidth=1;ctx.stroke();
+    if(r.card){ctx.beginPath();for(let i=0;i<=24;i++){const t=i/24,[x,y]=bez(L.tx+L.tw,r.cy,L.cx,r.card.cy,t,.5);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.strokeStyle=col(r,.55);ctx.lineWidth=1.2;ctx.stroke();
+      const t=(T*.3+r.ty/H)%1,[x,y]=bez(L.tx+L.tw,r.cy,L.cx,r.card.cy,t,.5);ctx.fillStyle=col(r,1);ctx.beginPath();ctx.arc(x,y,2.2,0,7);ctx.fill()}});
+  ctx.globalCompositeOperation='source-over';
+  requestAnimationFrame(frame)}
+function spark(cv,closes,up,cand){
+  const c=cv.getContext('2d'),w=cv.width=cv.clientWidth*dpr,h=cv.height=cv.clientHeight*dpr;c.clearRect(0,0,w,h);
+  let lo=Math.min(...closes),hi=Math.max(...closes);if(cand){lo=Math.min(lo,cand.stop,cand.target);hi=Math.max(hi,cand.stop,cand.target)}const Y=v=>h-4-(v-lo)/((hi-lo)||1)*(h-8),X=i=>i/(closes.length-1)*w;
+  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,up?'rgba(22,224,138,.35)':'rgba(255,77,94,.35)');g.addColorStop(1,'rgba(0,0,0,0)');
+  c.beginPath();closes.forEach((v,i)=>i?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v)));c.strokeStyle=up?'#16e08a':'#ff4d5e';c.lineWidth=1.5*dpr;c.stroke();c.lineTo(w,h);c.lineTo(0,h);c.fillStyle=g;c.fill();
+  if(cand)[[cand.target,'#16e08a','T'],[cand.entry,'#cfe6f2','E'],[cand.stop,'#ff4d5e','S']].forEach(([v,cl,t])=>{c.setLineDash([4*dpr,4*dpr]);c.strokeStyle=cl;c.lineWidth=dpr;c.beginPath();c.moveTo(0,Y(v));c.lineTo(w,Y(v));c.stroke();c.setLineDash([]);c.fillStyle=cl;c.font=`${9*dpr}px system-ui`;c.fillText(t,w-10*dpr,Y(v)-2*dpr)})}
+function draw_ui(){
+  ui.innerHTML='';
+  rows.forEach(r=>{r.card=null;const side=r.score>.05?'b':r.score<-.05?'r':'n';
+    const d=document.createElement('div');d.className='tile '+side;d.style.cssText=`left:${L.tx}px;top:${r.ty}px;width:${L.tw}px;height:${r.th}px`;
+    const pct=Math.abs(r.score)*50;
+    d.innerHTML=`<div class="s"><span>${esc(r.symbol)}</span><span class="${r.change_pct>=0?'':''}" style="color:${r.change_pct>=0?'#16e08a':'#ff4d5e'}">${r.change_pct>=0?'+':''}${f(r.change_pct)}%</span></div><div class="v">bias ${r.vote>0?'+':''}${r.vote}/6${r.decision&&r.candidate?' · '+esc(r.decision):''}</div><div class="mbar"><i style="left:50%;width:${pct}%;${r.score<0?`transform:translateX(-100%);background:#ff4d5e`:'background:#16e08a'}"></i></div>`;
+    d.title=Object.entries(r.parts).map(([k,v])=>k+': '+(v>0?'+1':v<0?'-1':'0')).join('\n');ui.appendChild(d)});
+  if(W<900)return;
+  const bulls=rows.filter(r=>r.score>.05).slice(0,3),bears=rows.filter(r=>r.score<-.05).slice(-3).reverse();
+  const place=(list,y0,y1)=>{const n=list.length;if(!n)return;const ch=Math.min(158,(y1-y0)/n-8);list.forEach((r,i)=>{const y=y0+i*((y1-y0)/n)+4;r.card={cy:y+ch/2};
+    const side=r.score>0?'b':'r',c=r.candidate,d=document.createElement('div');d.className='card '+side;d.style.cssText=`left:${L.cx+10}px;top:${y}px;width:${L.cw-24}px;height:${ch}px`;
+    d.innerHTML=`<div><h4>${esc(r.symbol)} <span class="k">${esc(r.name)}</span></h4><span class="badge">${side==='b'?'BULLISH':'BEARISH'}</span><div class="k">${r.vote>0?'+':''}${r.vote}/6 votes${c?' · '+esc(c.side)+' candidate':''}</div>
+      <div class="k" style="margin-top:4px">Support / Resistance</div><div class="num">${f(r.support)} / ${f(r.resistance)}</div>${c?`<div class="k" style="margin-top:4px">Plan</div><div class="num">E ${f(c.entry)} · S ${f(c.stop)} · T ${f(c.target)} · R:R ${f(c.rr,1)}</div>`:'<div class="k" style="margin-top:4px">No trade candidate</div>'}${r.decision&&c?`<div style="margin-top:3px"><span class="tag" style="color:${/APPROVE/.test(r.decision)?'#16e08a':'#ffb020'}">${esc(r.decision)}</span></div>`:''}</div><div class="sp"><canvas></canvas></div>`;
+    ui.appendChild(d);spark(d.querySelector('canvas'),r.closes,r.score>0,c)})};
+  const mid=(rows[0].ty+rows[rows.length-1].ty+rows[rows.length-1].th)/2;
+  place(bulls,10,mid-6);place(bears,mid+6,H-40);
+}
+async function poll(){try{const d=await (await fetch('/api/flow')).json();rows=d.rows;document.getElementById('meta').textContent=d.strategy+' · '+rows.length+' symbols · '+new Date().toLocaleTimeString();layout()}catch(e){document.getElementById('meta').textContent='server unreachable'}}
+resize();poll();setInterval(poll,6000);requestAnimationFrame(frame);
+</script></body></html>

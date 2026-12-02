@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS AI Command Center</title>
+<style>
+:root{--bg:#050b12;--panel:#08121c;--panel2:#0b1825;--line:rgba(0,229,255,.16);--cyan:#00e5ff;--text:#cfe6f2;--dim:#6f8da0;--up:#16e08a;--dn:#ff4d5e;--amber:#ffb020;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background:radial-gradient(1200px 600px at 70% -10%,rgba(0,229,255,.07),transparent 60%),var(--bg);display:flex;flex-direction:column}
+a{color:var(--cyan);text-decoration:none}
+button,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--cyan)} button.on{background:rgba(0,229,255,.14);border-color:var(--cyan);color:var(--cyan)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--dim)}.am{color:var(--amber)}.num{font-family:var(--mono)}
+header{display:flex;gap:12px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:700;letter-spacing:.2em;color:var(--cyan);text-shadow:0 0 12px rgba(0,229,255,.5)}
+.pill{padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid var(--line)}
+.pill.sim,.pill.warn{color:var(--amber);border-color:rgba(255,176,32,.5)} .pill.on{color:var(--up);border-color:rgba(22,224,138,.5)}
+nav{display:flex;gap:6px;padding:8px 14px}
+main{flex:1;overflow:auto;padding:0 14px 20px}
+.grid{display:grid;gap:10px}.g2{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-width:0}
+.card h3{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px;font-weight:600}
+.ag{border-left:3px solid var(--line);padding:6px 8px;background:#06101a;border-radius:4px;margin-bottom:6px;font-size:12px}
+.ag.Bull{border-color:var(--up)}.ag.Bear{border-color:var(--dn)}.ag.Judge,.ag.Boss{border-color:var(--amber)}
+.ag .n{display:flex;justify-content:space-between;gap:6px;font-weight:600}.ag .s{color:var(--dim);margin-top:2px;max-height:3.9em;overflow:hidden}
+.chip{display:inline-block;padding:0 6px;border-radius:99px;font-size:10.5px;border:1px solid var(--line);margin-left:4px}
+.chip.verified{color:var(--up);border-color:var(--up)}.chip.incorrect{color:var(--dn);border-color:var(--dn)}.chip.unverifiable{color:var(--amber);border-color:var(--amber)}
+.banner{padding:10px 14px;border-radius:6px;font-weight:700;font-size:15px;border:1px solid}
+.banner.BUY{color:var(--up);border-color:var(--up);background:rgba(22,224,138,.08)}.banner.SELL{color:var(--dn);border-color:var(--dn);background:rgba(255,77,94,.08)}
+.banner.NO{color:var(--amber);border-color:var(--amber);background:rgba(255,176,32,.06)}.banner.REJ{color:var(--dn);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.05)}
+.vs{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}.vs .lab{width:92px;color:var(--dim)}
+.bar{flex:1;display:flex;height:16px;background:#050e17;border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%}.bar .b{background:var(--up)}.bar .r{background:var(--dn);margin-left:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--dim);font-weight:500;text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
+td,th{padding:4px 6px;border-bottom:1px solid rgba(0,229,255,.07);vertical-align:top}
+.claim{padding:4px 0;border-bottom:1px solid rgba(0,229,255,.07);font-size:12px}
+.stat{font-size:20px;font-weight:700}.sub{font-size:11px;color:var(--dim)}
+.step{display:inline-block;padding:3px 9px;margin:2px;border-radius:4px;border:1px solid var(--line);font-size:11.5px;color:var(--dim)}
+.step.done{color:var(--up);border-color:var(--up)}.step.cur{color:var(--cyan);border-color:var(--cyan);animation:p 1s infinite}
+@keyframes p{50%{opacity:.4}}
+.note{border:1px solid rgba(255,176,32,.4);background:rgba(255,176,32,.06);border-radius:5px;padding:7px 10px;font-size:12px;margin:8px 0}
+.hbar{height:8px;background:var(--cyan);opacity:.7;border-radius:2px}
+</style></head><body>
+<header>
+  <span class="logo">NEXUS AI</span><a href="/">&larr; Trading terminal</a><a href="/flow">Market Flow</a>
+  <span id="mkt" class="pill"></span><span class="pill sim">SIMULATED DATA - PAPER ONLY</span>
+  <span id="strat" class="dim num"></span>
+  <span style="margin-left:auto;display:flex;gap:8px;align-items:center"><span class="dim">Auto paper-trading</span><button id="auto"></button></span>
+</header>
+<nav id="nav"></nav>
+<main id="view"></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=(x,d=2)=>x==null||isNaN(x)?'-':Number(x).toFixed(d);
+const pct=x=>x==null?'-':(x*100).toFixed(0)+'%';
+const money=x=>x==null?'-':(x<0?'-':'')+'₹'+Math.abs(x).toLocaleString('en-IN',{maximumFractionDigits:0});
+const cls=x=>x>0?'up':x<0?'dn':'';
+async function api(u,body){const r=await fetch('/api/'+u,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
+const TABS=[['committee','Committee'],['learning','Self-Learning'],['tm','Time Machine'],['reports','Reports']];
+let tab=localStorage.getItem('aitab')||'committee', sym='RELIANCE', ag=null, busy=false;
+function nav(){$('nav').innerHTML=TABS.map(([k,l])=>`<button data-k="${k}" class="${tab===k?'on':''}">${l}</button>`).join('');}
+$('nav').onclick=e=>{const k=e.target.dataset.k;if(k){tab=k;try{localStorage.setItem('aitab',k)}catch(_){}nav();render(true)}};
+$('auto').onclick=async()=>{await api('auto',{on:!(ag&&ag.auto)});render()};
+
+function strength(v){return v?[v.bull_strength||0,v.bear_strength||0]:[0,0]}
+function vsBar(label,b,r){const t=(b+r)||1;return `<div class="vs"><span class="lab">${esc(label)}</span><span class="num up" style="width:34px;text-align:right">${f(b)}</span><div class="bar"><i class="b" style="width:${b/t*100}%"></i><i class="r" style="width:${r/t*100}%"></i></div><span class="num dn" style="width:34px">${f(r)}</span></div>`}
+function claims(list){return (list||[]).map(c=>`<div class="claim">${esc(c.text)} <span class="chip ${c.status}">${esc(c.status)}</span><span class="dim num"> w${f(c.weight,1)}</span></div>`).join('')||'<div class="dim">none</div>'}
+
+async function committee(){
+  const syms=['RELIANCE','TCS','HDFCBANK','INFY','ICICIBANK','SBIN','BHARTIARTL','ITC','TATAMOTORS','LT'];
+  ag=await api('agents'); let a=null; try{a=await api('analysis?symbol='+sym)}catch(e){}
+  const board=ag.board, order=['Technical','Fundamental','Quantitative','Master'];
+  const mon=order.map(e=>`<div class="card"><h3>${e}</h3>${board.filter(b=>b.engine===e).map(b=>`<div class="ag ${b.role.split(' ')[0]}"><div class="n"><span>${esc(b.agent)}</span><span class="${b.decision&&/APPROVE|BUY|SELL/.test(b.decision)?'up':'am'}">${esc(b.decision||'')}${b.probability!=null?' · p='+pct(b.probability):''}</span></div><div class="s">${esc(b.summary||'idle')}</div><div class="sub">${esc(b.state)}${b.symbol?' · '+esc(b.symbol):''}${b.claims!=null?' · '+b.claims+' claims':''}</div></div>`).join('')}</div>`).join('');
+  let det='';
+  if(a&&a.candidate){
+    const c=a.candidate, dec=a.decision, k=/BUY/.test(dec)?'BUY':/SELL/.test(dec)?'SELL':/REJECT/.test(dec)?'REJ':'NO';
+    const eng=a.engines||{}, rows=Object.keys(eng).map(k=>{const r=eng[k];const [b,s]=strength(r.verdict);return r.abstain?`<div class="vs"><span class="lab">${k}</span><span class="dim">abstained (no real data)</span></div>`:vsBar(k,b,s)}).join('');
+    const mv=a.master&&a.master.verdict, [mb,ms]=strength(mv), last=a.master&&a.master.rounds&&a.master.rounds[a.master.rounds.length-1];
+    det=`<div class="banner ${k}">${esc(dec)} <span class="sub" style="font-weight:400">${esc(sym)} · ${esc(c.side)} @ ${f(c.entry)} · stop ${f(c.stop)} · target ${f(c.target)} · R:R ${f(c.rr,1)}</span></div>
+    <div class="grid g2" style="margin-top:10px"><div class="card"><h3>Bull vs Bear</h3>${rows}${vsBar('Master',mb,ms)}<div class="sub" style="margin-top:6px">Strength = verified evidence weight. A persuasive argument without verified numbers scores nothing.</div></div>
+    <div class="card"><h3>Boss Judge gates</h3>${(mv?mv.gates:[]).map(g=>`<div class="claim"><span class="${g.ok?'up':'dn'}">${g.ok?'✔':'✖'}</span> ${esc(g.name)} <span class="dim">${esc(g.detail||'')}</span></div>`).join('')}${a.execution?`<div class="note">${esc(a.execution.reason)}</div>`:''}</div></div>
+    <div class="grid g2" style="margin-top:10px"><div class="card"><h3 class="up">Bull Claude</h3><div class="sub">${esc(last?last.bull.summary:'')}</div>${claims(last&&last.bull.claims)}</div>
+    <div class="card"><h3 class="dn">Bear Claude</h3><div class="sub">${esc(last?last.bear.summary:'')}</div>${claims(last&&last.bear.claims)}</div></div>
+    <div class="card" style="margin-top:10px"><h3>Judge rationale</h3>${(mv?mv.rationale:[]).map(x=>`<div class="claim">${esc(x)}</div>`).join('')}${a.narrative?`<div class="claim dim">${esc(a.narrative)}</div>`:''}</div>`;
+  } else det=`<div class="card"><div class="banner NO">${esc(a?a.decision:'-')}</div><div class="sub" style="margin-top:8px">${esc(a&&a.summary||'')}</div></div>`;
+  $('view').innerHTML=`<div class="note">Paper trading on SIMULATED prices. The committee's verdicts are decisions about a simulation, not investment advice. Fundamental analysis abstains until real company data is loaded.</div>
+  <div style="display:flex;gap:8px;margin:8px 0;align-items:center"><select id="sym">${syms.map(s=>`<option ${s===sym?'selected':''}>${s}</option>`).join('')}</select><button id="an">Analyze now</button><span class="dim">Strategy ${esc(ag.strategy)} · scans each symbol every completed 5-min bar</span></div>
+  <div class="grid g2"><div>${det}</div><div><div class="card"><h3>Recent decisions</h3>${ag.history.filter(h=>h.has_candidate).slice(0,12).map(h=>`<div class="claim"><b>${esc(h.symbol)}</b> <span class="${/APPROVE|BUY|SELL/.test(h.decision)?'up':'am'}">${esc(h.decision)}</span><div class="sub">${esc((h.summary||'').slice(0,140))}</div></div>`).join('')||'<div class="dim">No candidates yet. Strategies only fire on a fresh signal, so most scans find nothing.</div>'}<div class="sub" style="margin-top:6px">${ag.history.length} scans recorded, ${ag.history.filter(h=>h.has_candidate).length} produced a candidate.</div></div>
+  <div class="card" style="margin-top:10px"><h3>Event log</h3>${ag.events.map(e=>`<div class="claim"><span class="dim num">${new Date(e.ts*1000).toLocaleTimeString()}</span> ${esc(e.kind)}: ${esc(e.text)}</div>`).join('')||'<div class="dim">quiet</div>'}</div></div></div>
+  <h3 style="margin:14px 0 6px;color:var(--cyan);font-size:11px;letter-spacing:.14em">AGENT MONITOR (12)</h3><div class="grid g4">${mon}</div>`;
+  $('sym').onchange=e=>{sym=e.target.value;render(true)}; $('an').onclick=async()=>{$('an').disabled=true;await api('analysis?symbol='+sym+'&fresh=1');render(true)};
+}
+
+async function learning(){
+  const d=await api('learning'), t=d.totals, cur=d.current;
+  const stat=(l,v,s)=>`<div class="card"><div class="sub">${l}</div><div class="stat">${v}</div><div class="sub">${s||''}</div></div>`;
+  const job=d.jobs&&d.jobs.improve;
+  $('view').innerHTML=`<div class="grid g4" style="margin-top:6px">${stat('Paper trades',t.trades,`${t.wins} wins / ${t.losses} losses`)}${stat('Win rate',pct(t.win_rate))}${stat('Profit factor',t.profit_factor==null?'-':f(t.profit_factor),`avg win ${money(t.avg_profit)} / avg loss ${money(t.avg_loss)}`)}${stat('Active version',esc(cur.label),esc(cur.note||''))}</div>
+  <div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap;align-items:center"><button id="imp" ${job&&job.running?'disabled':''}>${job&&job.running?'Improvement running…':'Run improvement now'}</button><button id="rb">Roll back current version</button>
+  <select id="st">${d.strategies.map(s=>`<option value="${s.name}" ${s.name===cur.strategy?'selected':''}>${s.label}</option>`).join('')}</select><span class="dim">${d.improvement_due?'<span class="am">Enough new losses since the last improvement run.</span>':d.losses_since_improve+' losses since last run'}</span></div>
+  <div class="grid g2"><div class="card"><h3>Version history (parameters only - code is never changed automatically)</h3><table><tr><th>Version</th><th>Status</th><th>Validation R</th><th>Unseen-test R</th><th>Note</th></tr>${d.versions.slice().reverse().map(v=>{const m=v.metrics||{};return `<tr><td class="num">${esc(v.label)}</td><td class="${v.status==='stable'?'up':v.status==='rolled_back'?'dn':'dim'}">${esc(v.status)}</td><td class="num">${f(m.validation&&m.validation.expectancy_R,3)}</td><td class="num">${f(m.test&&m.test.expectancy_R,3)}</td><td class="dim">${esc((v.note||'').slice(0,90))}</td></tr>`}).join('')}</table></div>
+  <div class="card"><h3>Mistakes (${d.mistakes.count} losses analysed)</h3>${Object.entries(d.mistakes.by_cause).map(([k,v])=>`<div class="vs"><span class="lab" style="width:130px">${esc(k)}</span><div class="bar"><i class="r" style="width:${v.n/d.mistakes.count*100}%;margin:0"></i></div><span class="num">${v.n}</span></div>`).join('')||'<div class="dim">No losses yet.</div>'}
+  ${d.mistakes.recent.map(r=>`<div class="claim"><b>${esc(r.symbol)}</b> ${f(r.r,2)}R · ${esc(r.summary)}</div>`).join('')}</div></div>
+  <div class="grid g2" style="margin-top:10px"><div class="card"><h3>Improvement attempts</h3>${d.improvements.map(i=>`<div class="claim"><b class="${i.outcome==='PROMOTED'?'up':i.outcome==='ROLLED_BACK'?'dn':'am'}">${esc(i.outcome)}</b> ${esc(i.strategy)} v${i.from}${i.to?'→v'+i.to:''} <span class="dim">${new Date(i.ts*1000).toLocaleString()}</span>${(i.report.gates||[]).filter(g=>!g.ok).map(g=>`<div class="sub dn">✖ ${esc(g.name)}: ${esc(g.detail)}</div>`).join('')}${i.report.reason?`<div class="sub">${esc(i.report.reason)}</div>`:''}</div>`).join('')||'<div class="dim">None yet. The Time Machine runs this when the market is closed.</div>'}</div>
+  <div class="card"><h3>Does each agent's probability carry information?</h3><table><tr><th>Agent</th><th>n</th><th>Brier</th><th>Skill</th></tr>${d.agent_accuracy.map(a=>`<tr><td>${esc(a.agent)}</td><td class="num">${a.n}</td><td class="num">${f(a.brier,3)}</td><td class="num ${cls(a.skill)}">${f(a.skill,2)}</td></tr>`).join('')}</table><div class="sub">Skill &gt; 0 beats always guessing the base rate. Under ~30 samples this is noise.</div></div></div>
+  <div class="card" style="margin-top:10px"><h3>Proposals awaiting a human (nothing is applied automatically)</h3>${d.proposals.map(p=>`<div class="claim"><b>${esc(p.title)}</b> <span class="chip">${esc(p.status)}</span><div class="sub">${esc(p.body)}</div>${p.status==='pending'?`<button data-p="${p.id}" data-a="1">Approve for a developer</button> <button data-p="${p.id}" data-a="0">Reject</button>`:''}</div>`).join('')||'<div class="dim">none</div>'}</div>`;
+  $('imp').onclick=async()=>{await api('learning/improve',{strategy:$('st').value});setTimeout(()=>render(true),600)};
+  $('rb').onclick=async()=>{if(confirm('Restore the previous version of '+$('st').value+'?')){const r=await api('learning/rollback',{strategy:$('st').value});alert(r.restored?'Restored '+r.restored:'Nothing to roll back to.');render(true)}};
+  $('st').onchange=async e=>{await api('learning/strategy',{strategy:e.target.value});render(true)};
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{await api('proposals/'+b.dataset.p,{approve:b.dataset.a==='1'});render(true)});
+}
+
+async function tm(){
+  const s=await api('timemachine'), steps=['market status','historical replay','failure analysis','strategy improvement','live version check','preparation report'];
+  const r=s.last_report, st=r&&r.steps;
+  $('view').innerHTML=`<div class="card" style="margin-top:6px"><h3>Weekend Time Machine</h3><div>Market: <b>${esc(s.market.state)}</b> <span class="dim">${esc(s.market.reason||'')}</span> · next open <span class="num">${esc((s.market.next_open||'').replace('T',' ').slice(0,16))}</span></div>
+  <div style="margin:8px 0">${steps.map(x=>`<span class="step ${s.done.includes(x)?'done':s.step===x?'cur':''}">${x}</span>`).join('')}</div>
+  <button id="run" ${s.running||s.market.is_live?'disabled':''}>${s.running?'Running…':s.market.is_live?'Market is open':'Run now'}</button> <span class="dim">Replays past sessions with no look-ahead, studies failures, tests parameter changes on unseen data, writes the next-session plan. Never places orders.</span>${s.error?`<div class="note dn">${esc(s.error)}</div>`:''}</div>
+  ${r&&st?`<div class="grid g2" style="margin-top:10px"><div class="card"><h3>Replay</h3>${st.replay?`<div class="grid g3"><div><div class="sub">Analyses</div><div class="stat">${st.replay.analyses}</div></div><div><div class="sub">Approved</div><div class="stat">${st.replay.approved}</div></div><div><div class="sub">Rejected</div><div class="stat">${st.replay.rejected}</div></div></div>
+  <div class="claim">Approved trades: avg net <b class="num ${cls(st.replay.avg_net_approved)}">${money(st.replay.avg_net_approved)}</b> · would-have-been rejected: <b class="num ${cls(st.replay.avg_net_rejected)}">${money(st.replay.avg_net_rejected)}</b></div>
+  <div class="claim">Committee adds value? <b>${st.replay.committee_adds_value==null?'not enough approved trades to say':st.replay.committee_adds_value?'yes, in this sample':'NO, in this sample'}</b></div>`:''}</div>
+  <div class="card"><h3>Failure analysis</h3>${Object.entries((st.failure_analysis||{}).by_primary||{}).map(([k,v])=>`<div class="vs"><span class="lab" style="width:130px">${esc(k)}</span><span class="num">${v.n} · ${f(v.avg_r,2)}R</span></div>`).join('')||'<div class="dim">no replayed losses</div>'}</div></div>
+  <div class="grid g2" style="margin-top:10px"><div class="card"><h3>Strategy improvement</h3>${(st.improvement||[]).map(i=>`<div class="claim"><b class="${i.outcome==='PROMOTED'?'up':'am'}">${esc(i.outcome)}</b> ${esc(i.strategy)}${i.failed_gates.length?'<div class="sub dn">failed: '+esc(i.failed_gates.join(', '))+'</div>':''}</div>`).join('')}<div class="claim">Live check: ${esc((st.monitor||{}).detail||(st.monitor||{}).action||'')}</div></div>
+  <div class="card"><h3>Next session preparation</h3><div>Opens <b class="num">${esc((r.prep.next_open||'').replace('T',' ').slice(0,16))}</b> · running <b>${esc(r.prep.active_strategy)}</b></div>${(r.prep.focus||[]).map(x=>`<div class="claim">Focus: ${esc(x)}</div>`).join('')}${(r.prep.warnings||[]).map(x=>`<div class="note">${esc(x)}</div>`).join('')}<div class="sub">${esc(r.prep.disclaimer)}</div></div></div>`:'<div class="note">No report yet. It is generated automatically once the market is closed, or press Run now.</div>'}`;
+  const b=$('run'); if(b) b.onclick=async()=>{const x=await api('timemachine/run',{});if(x.error)alert(x.error);setTimeout(()=>render(true),500)};
+}
+
+async function reports(){
+  const d=await api('reports');
+  const one=r=>r.trades?`<div class="grid g4"><div><div class="sub">Trades</div><div class="stat">${r.trades}</div></div><div><div class="sub">Net P&L</div><div class="stat ${cls(r.net_pnl)}">${money(r.net_pnl)}</div></div><div><div class="sub">Win rate</div><div class="stat">${pct(r.win_rate)}</div></div><div><div class="sub">Expectancy</div><div class="stat">${f(r.expectancy_R,2)}R</div></div></div>
+  <div class="claim">Costs ${money(r.costs)} · profit factor ${r.profit_factor==null?'-':f(r.profit_factor)} · max drawdown ${money(r.max_drawdown)} · best ${esc(r.best)} · worst ${esc(r.worst)}</div>`:'<div class="dim">No closed trades in this period.</div>';
+  $('view').innerHTML=`<div class="grid g2" style="margin-top:6px"><div class="card"><h3>${esc(d.daily.title)}</h3>${one(d.daily)}</div><div class="card"><h3>${esc(d.monthly.title)}</h3>${one(d.monthly)}</div></div>`;
+}
+
+async function render(force){
+  if(busy&&!force)return; busy=true;
+  try{
+    const s=await api('status'); $('mkt').textContent=s.state+(s.reason?' · '+s.reason:''); $('mkt').className='pill '+(s.is_live?'on':'warn');
+    await ({committee,learning,tm,reports})[tab]();
+    if(!ag)ag=await api('agents'); $('auto').textContent=ag.auto?'ON':'OFF'; $('auto').className=ag.auto?'on':''; $('strat').textContent=ag.strategy;
+  }catch(e){$('view').innerHTML='<div class="note">Cannot reach the server: '+esc(e)+'</div>'}
+  busy=false;
+}
+nav(); render(true); setInterval(()=>{if(!document.hidden&&!(document.activeElement&&document.activeElement.tagName==='SELECT'))render()},5000);
+</script></body></html>

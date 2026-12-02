@@ -1,0 +1,1006 @@
+================================================================================
+ PAPER TRADER — PROJECT REQUIREMENTS LOG
+ A chronological record of every instruction/comment given to build this project.
+ Location: C:\Users\edxxfri\Downloads\paper_trader
+ Maintained so requirements can be referred back to later.
+================================================================================
+
+--------------------------------------------------------------------------------
+ REQUEST 1 — Create the project folder
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  "go to Download and create an folder called paper_trader"
+
+RESULT:
+  Created C:\Users\edxxfri\Downloads\paper_trader
+
+
+--------------------------------------------------------------------------------
+ REQUEST 2 — Project Vision: Real-Time Multi-Agent AI Paper Trading Platform
+--------------------------------------------------------------------------------
+COMMENT (summary of the full vision given):
+  Build a professional paper trading platform with:
+    - Zero-latency open-source real-time stock data (live price feeds)
+    - Comprehensive historical market data (all timeframes) for backtesting
+    - Real-time market news + regulatory disclosures from verified sources
+    - Modular architecture: plugins, connectors, skills
+    - Trader skills: automated workflows, order lifecycle, execution logic
+    - Technical Analysis engine: candlestick patterns (body/wick/patterns),
+      price action, chart formations, statistical indicators
+    - Fundamental Analysis engine: statements, valuation ratios, balance sheet,
+      earnings trends
+    - Mathematical & Quant analytics: risk models, formulas, predictive algos,
+      statistical probability engines
+    - Autonomous multi-agent architecture:
+        * Specialized analytics bots that inspect/cross-verify/audit EVERY
+          technical/fundamental/quant calculation before predictions
+        * Bull & Bear screening agents that rank shortlisted stocks
+        * Continuous monitoring agents (non-stop re-evaluation on new data/news)
+    - Prediction, backtesting & iterative refinement
+    - Bots/agents as "virtual employees" for each verification section
+    - GOAL STATED: "100% accuracy" of prediction
+    - Bull/Bear/Boss-Judge debate protocol:
+        * Bull Agent: argues FOR the trade (catalysts, trends, volume,
+          support/resistance, Monte Carlo odds)
+        * Bear Agent: argues AGAINST (risks, weak volume, failed levels,
+          bearish macro/fundamentals)
+        * Boss Judge: evaluates both, final decision; if evidence insufficient
+          requests clarification; once sufficient issues definitive ruling
+          (approve/reject)
+
+HONEST NOTE GIVEN BACK:
+  "100% accuracy" and "zero-latency" are NOT achievable. Built toward
+  probability-weighted forecasts with honest confidence + backtested metrics,
+  and near-real-time data. ABSTAIN is a valid honest verdict.
+
+RESULT (built a complete working vertical slice, all verified on live data):
+  1. Scaffold + core (config, logging, event bus)
+  2. Pluggable data connectors + Yahoo Finance (live quotes/candles)
+  3. Technical analysis engine (indicators + candlestick patterns + S/R)
+  4. Quant engine (Monte Carlo probability + risk math)
+  5. Agents: validation/audit bots + bull/bear screener
+  6. Bull/Bear/Boss-Judge trade debate protocol
+  7. Paper trading engine (orders, fills, commission/slippage, P&L)
+  8. FastAPI API (/quote, /analyze, /debate, /paper/*)
+  9. Test suite (started at 39 tests, all passing)
+
+
+--------------------------------------------------------------------------------
+ REQUEST 3 — Multi-Agent Script Verification & Logic Audit Procedure
+--------------------------------------------------------------------------------
+COMMENT (summary):
+  Automated evaluation loop where AI agents audit a generated script:
+    - Completeness Agent (Advocate): argues all features/logic/requirements
+      are satisfied
+    - Vulnerability & Logic Agent (Critic): searches vulnerabilities, edge
+      cases, weak points, missing code/logic
+    - Boss/Lead Agent (Judge): reviews both; if critical loopholes/missing
+      elements -> send back to generator with specific fix list; if passes all
+      checks -> final approval
+    - MUST continuously monitor the paper_trader folder
+
+HONEST NOTE GIVEN BACK:
+  Agents do real static analysis (AST parse, tests, stub/risk scans), not
+  semantic "intent" understanding. NEEDS_INFO is a valid outcome.
+
+RESULT (app/audit/):
+  - collectors.py: AST parse, stub detection, risky patterns (eval/exec/bare
+    except/hardcoded secrets), TODO scan, pytest runner
+  - protocol.py: AuditVerdict (APPROVE/RETURN_FOR_FIXES/NEEDS_INFO), Severity
+  - agents.py: CompletenessAgent, VulnerabilityAgent, BossJudgeAgent
+  - orchestrator.py: run-once + continuous WATCH mode over the folder
+  - CLI: python -m app.audit  /  python -m app.audit --watch
+  - Current verdict on project: APPROVED
+
+
+--------------------------------------------------------------------------------
+ REQUEST 4 — Backtesting (proceeded after audit)
+--------------------------------------------------------------------------------
+COMMENT (intent):
+  "okay we can proceed." -> build the backtesting engine to validate whether
+  the trading logic actually works.
+
+RESULT (app/backtest/):
+  - engine.py: walk-forward replay, NO look-ahead, next-bar-open fills,
+    stop/target/time exits, commission+slippage. Metrics: win rate, return,
+    profit factor, drawdown, Sharpe, trade log.
+  - strategies.py: TASignalStrategy (reuses production TA engine), BuyAndHold
+  - API: GET /backtest/{symbol}
+  HONEST FINDING: on RELIANCE 2y -> ~50% win rate, slightly unprofitable.
+  Strategy has NO demonstrable edge (that's the truthful result).
+
+
+--------------------------------------------------------------------------------
+ REQUEST 5 — Parameter sweep (proceeded)
+--------------------------------------------------------------------------------
+COMMENT (intent):
+  "okay sure proceed." -> search for a config with a real edge.
+
+RESULT (app/backtest/sweep.py):
+  Swept 10 NSE symbols x 18 configs (180 backtests). Ranked by cross-symbol
+  consistency (overfitting guard).
+  HONEST VERDICT: NO edge in any config. All 18 had negative mean return and
+  profit factor < 1. Higher thresholds made it worse. The strategy does not
+  have an edge on NSE large-caps in this period.
+
+
+--------------------------------------------------------------------------------
+ REQUEST 6 — Phase 1 (Market Status Detection) + Phase 2 (Time Machine)
+--------------------------------------------------------------------------------
+COMMENT (summary):
+  Phase 1: Market status detection (Open/Closed/Weekend/Holiday).
+    - Exchange calendar integration (pandas_market_calendars or exchange API)
+    - Timezone/session logic (NSE/BSE 09:15-15:30 IST, Mon-Fri)
+    - State switcher: Market Open -> stream live ticks + Redis cache + run
+      real-time agents; Market Closed -> trigger "Time Machine" background worker
+  Phase 2: "Time Machine" weekend self-learning engine
+    - Fetch multi-year historical OHLCV
+    - Replay historical candles bar-by-bar as if live
+    - Feed into Bull/Bear/TA agents
+    - Validate candlestick patterns (engulfing, hammers, morning stars) vs moves
+    - Measure indicator/ML accuracy vs target/stop
+    - Auto-adjust algorithms, confidence thresholds, risk-reward based on best
+      weekend backtest performers
+
+HONEST NOTE GIVEN BACK:
+  No broker WebSocket tick feed or Redis present at that point -> live mode
+  used polling; hooks left for future WebSocket/Redis. Time Machine = existing
+  backtest+sweep. It will honestly persist "best of a losing set" if no edge.
+
+RESULT (app/market/):
+  - clock.py: MarketClock, MarketState (PRE_OPEN/OPEN/CLOSED/WEEKEND/HOLIDAY),
+    IST via stdlib zoneinfo, pluggable holiday calendar
+  - optimizer.py: TimeMachine wraps the sweep, persists best params to
+    data/optimized_params.json
+  - controller.py: StateController state machine (OPEN=live scan,
+    CLOSED/WEEKEND/HOLIDAY=Time Machine once per close, PRE_OPEN=idle)
+  - API: /market/status, /market/params, POST /market/optimize,
+    /market/controller
+
+
+--------------------------------------------------------------------------------
+ REQUEST 7 — Angel One for zero delay + rate limit question
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  "whether we can use angle one for zero delay? but we have an api request
+   limit right how can we resolve that?"
+  Then: credentials are at
+   C:\Users\edxxfri\OneDrive - Ericsson\Documents\My Own Project\MY Jarvis project
+
+ANSWER GIVEN:
+  - Angel One SmartAPI gives NEAR-zero delay (sub-second via WebSocket; REST
+    ltpData near-real-time). True zero-latency needs paid colocation (N/A).
+  - Rate limits solved by: WebSocket for live (one connection, no per-request
+    cost) + circuit breaker + single-flight throttle + inter-request sleep +
+    auth-failure cooldown + TTL cache + Yahoo auto-fallback.
+
+RESULT (app/connectors/):
+  - Found credentials in jarvis-os/backend/.env; LIVE AUTH VERIFIED WORKING.
+  - angel_instruments.py: symbol->token resolution (scrip master + fallback)
+  - angel.py: AngelSession (TOTP login, JWT refresh, auth cooldown),
+    AngelOneConnector (ltpData quote delay_seconds=0.0, getCandleData),
+    circuit breaker + single-flight semaphore
+  - registry.py: DataService now primary->fallback CHAIN = [angel, yahoo]
+  - backend/.env created (gitignored). Deps added: smartapi-python, pyotp,
+    logzero, websocket-client, python-dotenv
+  VERIFIED LIVE: Angel quote delay_s=0.0 (source=angel); Yahoo fallback works.
+
+SECURITY NOTE GIVEN:
+  Live broker credentials now in backend/.env (gitignored, never logged).
+  TOTP secret + PIN + client id authenticate to the real trading account.
+  Consider rotating if the machine is shared.
+
+STILL NOT BUILT (flagged honestly):
+  - WebSocket tick stream (SmartWebSocketV2) for true push streaming
+  - Redis tick cache
+  - Live sub-second verification needs market hours (Mon 09:15 IST)
+
+
+--------------------------------------------------------------------------------
+ REQUEST 8 — Keep a log of all my comments/requirements
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  "what every comments which i give to you to create project, keep that
+   comments in txt file so need it later."
+
+RESULT:
+  This file (REQUIREMENTS_LOG.txt). Will be appended with each new request.
+
+
+--------------------------------------------------------------------------------
+ REQUEST 9 — Entire audit against the 4 core goals + continue
+--------------------------------------------------------------------------------
+COMMENT (summary of restated core goal + "do an entire audit"):
+  Core goal: autonomous multi-agent AI paper trading platform combining
+  zero-delay real-time data with continuous backtesting, rigorous agent
+  debate, and automated self-learning. Four specific pillars:
+    1. Zero-Delay Real-Time Ingestion (WebSockets like Angel One + Redis cache,
+       feed agents instantly without rate limits)
+    2. Multi-Agent Debate & Adjudication (Bull, Bear, Completeness/Vulnerability
+       auditors, Boss Judge cross-examine every trade setup and script)
+    3. Comprehensive Analytics Engines (technical + fundamental + math/quant)
+    4. Weekend "Time Machine" Self-Learning (detect market closed -> offline
+       historical replay, backtest, test candlestick patterns, refine accuracy)
+  Then: "okay continue."
+
+AUDIT DELIVERED (factual, from running auditor + tests, not memory):
+  Goal 1 ~70% (WebSocket + Redis missing), Goal 2 ~95% (done),
+  Goal 3 ~65% (fundamentals missing), Goal 4 ~85% (feedback loop open).
+  State: 45 modules, 3951 LOC, 0 stubs, 0 risky, 78 tests passing, APPROVED.
+
+RESULT (closed the gaps, in order):
+  3a. Self-learning loop CLOSED: TASignalStrategy.from_optimized() + build_bundle
+      read optimized_params.json so weekend learning feeds live decisions.
+  1a. Angel WebSocket tick stream (SmartWebSocketV2) + tick store
+      (app/connectors/tick_store.py, Redis OPTIONAL via PT_REDIS_URL with
+      in-memory fallback; app/connectors/angel_ws.py). get_quote reads fresh
+      ticks first (delay_seconds=0.0, zero API cost), REST fallback.
+      API: /stream/start, /stream/status, /stream/stop.
+      VERIFIED LIVE: socket connects + subscribes (no ticks on weekend-expected).
+  2a. Fundamental analysis engine (app/analysis/fundamental/engine.py): PE, PB,
+      ROE, margins, D/E, earnings growth -> scored bias. Feeds Bull/Bear debate.
+      API: /fundamentals/{symbol}, /analyze?fundamentals=true.
+      VERIFIED LIVE: RELIANCE BULLISH score 0.42, PE 21.9, ROE 8.8%, growth 41%.
+  BUG FIXED: AngelSession read env vars before .env loaded (import-order) ->
+      now loads config first.
+  RESULT: 49 modules, 4445 LOC, 92 tests passing, APPROVED.
+
+  Updated scorecard: Goal 1 ~95%, Goal 2 100%, Goal 3 ~95%, Goal 4 ~95%.
+  HONEST: live-tick flow can only be verified Mon 09:15 IST (weekend = quiet
+  socket). Redis optional. TA strategy still has NO backtest edge.
+
+
+--------------------------------------------------------------------------------
+ REQUEST 10 — Always update the log
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  "each and evry time update the log."
+
+RESULT:
+  Acknowledged. This log is now updated at the end of EVERY request going
+  forward (added requests 9 and 10; snapshot refreshed below).
+
+
+--------------------------------------------------------------------------------
+ REQUEST 11 — Continue: autonomy + persistence
+--------------------------------------------------------------------------------
+COMMENT (intent across "now what we are going to continue?" -> "okay continue"):
+  Proceed with the next priorities: (1) auto-start the monitoring loop on
+  server boot so the platform runs itself; (2) persistence so paper trades and
+  learned params survive restarts.
+
+RESULT:
+  1. AUTONOMY: config autostart_controller (PT_AUTOSTART_CONTROLLER, default on)
+     + controller_poll_s. main.py lifespan launches StateController.run() as a
+     background asyncio task on boot; cancels cleanly on shutdown; never blocks
+     startup. On boot it detects market state and runs live-scan (open) or the
+     Time Machine (closed) automatically.
+  2. PERSISTENCE: app/paper/persistence.py save_portfolio/load_portfolio
+     (data/portfolio.json, never raises, corrupt->fresh). Engine loads on init
+     and saves after every order via an on_change callback. Optimized params
+     already persist.
+  3. TESTS: tests/test_persistence.py (5) - round-trip, missing/corrupt->fresh,
+     engine-persists-after-order, controller task start/cancel. 97 tests pass.
+
+  CRITICAL BUG FOUND & FIXED (live boot): the autostart controller, on a
+  weekend, immediately ran the Time Machine sweep which was async-but-CPU-bound
+  (synchronous backtests, no awaits) and BLOCKED the event loop -> API
+  unresponsive. FIX: sweep.py now offloads the CPU grid to asyncio.to_thread
+  (_run_grid helper); data fetches stay async. Also killed stale server
+  processes from earlier sessions that were holding port 8010.
+  VERIFIED LIVE: fresh server connectors=angel,yahoo, state=weekend,
+  controller mode=time_machine running=True, API STAYS RESPONSIVE.
+
+  Disable autonomy: set PT_AUTOSTART_CONTROLLER=0.
+
+
+--------------------------------------------------------------------------------
+ REQUEST 12 — Continue with news aggregation
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  "continue with news aggregation"
+
+HONEST FRAMING GIVEN:
+  Free news sentiment is noisy and hard to make predictive. Built as an
+  AUDITABLE weak evidence source (confidence capped), not an alpha generator.
+  Free RSS (no key, no rate limits) + transparent keyword scorer (pluggable
+  for a real NLP model later).
+
+RESULT (app/news/):
+  - sources.py: fetch_rss(symbol) via Google News RSS (free), stdlib xml.etree
+    parsing -> NewsItem/NewsFeed. Per-symbol query. Never raises. Pluggable.
+  - sentiment.py: score_headline() pure keyword scorer (finance lexicons +
+    negation handling) -> -1..+1 with matched words shown. aggregate() ->
+    (mean, bias, confidence); confidence CAPPED at 0.8 (weak-source by design).
+  - engine.py: NewsEngine.analyse(symbol) -> NewsResult (bias, score,
+    confidence, headline_count, scored_count, top_headlines, disclaimer).
+    5-min TTL cache.
+  - Wired: AnalysisBundle.news, build_bundle(include_news=False), Bull/Bear
+    agents cite news evidence, API GET /news/{symbol} + /analyze?news=true.
+  - tests/test_news.py (10): sentiment (bullish/bearish/neutral/negation/
+    bounded), aggregate (bullish/neutral/mixed-low-conf), RSS parse + failure,
+    all mocked (no network). 107 tests pass total.
+
+  VERIFIED LIVE: RELIANCE -> 15 headlines, 5 scored, BULLISH score 0.41,
+  confidence 0.256 (correctly LOW - weak-source cap working). Real matches:
+  "rallies 6% Q2", "soars 11%", "jump 12% record Q2".
+
+
+--------------------------------------------------------------------------------
+ REQUEST 13 — Dual-Interface UI (Professional + Virtual HQ org chart)
+--------------------------------------------------------------------------------
+COMMENT (summary of spec):
+  Build a dual-view UI: (1) Professional Dashboard (live charts, indicators,
+  risk metrics, trade execution); (2) Virtual Headquarters org chart showing
+  AI agents as named employees across departments, with live statuses, data
+  flows, bottleneck detection, and a "Hire Agent" control.
+  Named bots: ChartBot, CandleBot, QuantBot, NewsBot, BullBot, BearBot,
+  JudgeBot (with specific roles).
+
+HONEST FRAMING GIVEN:
+  - Single self-contained HTML/JS page served by FastAPI (no Node build step);
+    offered full Next.js/React if wanted.
+  - "Hire Agent" registers an additional worker INSTANCE (session bookkeeping,
+    shown in the UI) but does NOT fork OS processes / add real parallel
+    compute. Stated plainly in the API response and the UI note.
+  - Statuses are REAL: the pipeline records per-bot activity.
+
+RESULT:
+  Backend:
+   - app/agents/activity.py: ActivityTracker records real per-bot status
+     (keys technical/quant/news/bull/bear/judge).
+   - app/agents/registry_status.py: 7 named bots across 4 departments
+     (Technical Analysis: ChartBot+CandleBot; Quant & Statistics: QuantBot;
+     Research: NewsBot; Adjudication: BullBot/BearBot/JudgeBot). data_flow
+     edges (fetch/analysis bots -> Bull/Bear -> Judge). get_agent_status(),
+     hire() (honest note), bottleneck heuristic.
+   - Instrumented build_bundle + debate orchestrator to record activity.
+   - API: GET /agents/status, POST /agents/hire, GET / (serves the UI).
+  Frontend (frontend/index.html, vanilla JS, no build):
+   - Dual-view switcher: Professional | Virtual HQ.
+   - Professional: symbol input, Analyze + Run Debate, quote/technical/
+     quant-risk cards, debate verdict (Bull/Bear/Judge), paper buy/sell +
+     portfolio.
+   - Virtual HQ: departments with bot cards (status badges idle/analyzing/
+     debating/auditing, instance counts, bottleneck highlight), data-flow
+     line, Hire Agent dropdown+button. Polls /agents/status every 2s.
+   - tests/test_agents_ui.py (8). 115 tests pass total.
+
+  VERIFIED LIVE: UI served HTTP 200 (14.6KB); /agents/status shows 7 bots /
+  4 departments; hire CandleBot -> 2 instances; activity recording lights the
+  correct bots (technical->ChartBot+CandleBot, bull->BullBot, judge->JudgeBot).
+
+  Open: http://localhost:8010/  (after running the server).
+
+
+--------------------------------------------------------------------------------
+ REQUEST 14 — Complete the 5 remaining enhancements (except live market hours)
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  "appart from Live verification pending market hours, complete the rest.."
+
+RESULT (all 5 done, 123 backend tests pass, auditor APPROVED, Next.js builds):
+  1. REGULATORY FEEDS (NSE/SEBI/BSE): app/news/regulatory.py fetches
+     announcement RSS (configurable via PT_REGULATORY_FEEDS). NewsEngine merges
+     them with 1.5x weight; NewsResult gains regulatory_count. Degrades per
+     source if a feed is down.
+  2. DB-BACKED PERSISTENCE: app/core/db.py SQLite kv store
+     (data/paper_trader.db). Portfolio + optimized params now persist via
+     SQLite (JSON kept as fallback). Tests get an isolated temp DB via an
+     autouse conftest fixture.
+  3. STRONGER NLP SENTIMENT: vaderSentiment installed; score_headline() now
+     BLENDS VADER (general tone/negation/intensity) with the finance lexicon
+     (domain terms + auditable matched words). Falls back to lexicon if VADER
+     absent. sentiment_backend() reports which is active.
+  4. REAL WORKER-POOL SCALING: app/agents/worker_pool.py ThreadPool whose size
+     grows when a scan bot (ChartBot/CandleBot/QuantBot/NewsBot) is hired.
+     POST /agents/scan runs a REAL concurrent universe screen across the pool.
+     hire() now reports real_scaling + pool_size for scan bots. (Threads, not
+     OS processes -- honest; genuine I/O concurrency for the scan.)
+  5. FULL NEXT.JS/REACT FRONTEND: frontend-next/ (Next.js 14 + TypeScript,
+     App Router). Dual view (ProfessionalView + OrgView components) calling the
+     backend via /api proxy rewrite. `npm run build` COMPILES SUCCESSFULLY
+     (type-checked, static pages generated). The single-page HTML UI remains.
+
+  VERIFIED: 123 backend tests pass; API imports (24 routes); auditor APPROVED
+  (59 modules, 5434 LOC, 0 stubs, 0 risky); Next.js production build succeeds.
+  Deps added: vaderSentiment. Next deps: next 14.2.5, react 18, typescript 5.
+
+  HONEST NOTES: worker pool is threads not processes; VADER is light not a
+  transformer model; regulatory feeds use resilient Google-News proxies for
+  official announcements (direct NSE/SEBI RSS is often geo/rate restricted) and
+  are override-able via PT_REGULATORY_FEEDS; Next.js has 2 npm-audit advisories
+  in Next 14.2.5 transitive deps (not force-upgraded to avoid breaking build).
+
+  RUN NEXT.JS UI: cd frontend-next && npm run dev  -> http://localhost:3000
+  (needs backend on :8010). Single-page UI still at http://localhost:8010/.
+
+
+--------------------------------------------------------------------------------
+ REQUEST 15 — Real trading-terminal Professional view (full broker functions)
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  "I need an real trading page like structure for paper trade. all entire
+   functions as like real trading platform. in professional section."
+
+HONEST FRAMING GIVEN:
+  Made functions genuinely work (not cosmetic): added REAL limit-order
+  semantics to the paper engine (resting orders that fill when the live price
+  crosses). Flagged that a true Level-2 depth ladder is NOT available (we are
+  not subscribed to Angel depth) so it is not faked.
+
+RESULT:
+  Backend (paper/engine.py):
+   - OrderType (MARKET/LIMIT); OrderStatus += PENDING, CANCELLED.
+   - place_order(symbol, side, qty, order_type, limit_price): MARKET fills now;
+     LIMIT fills now if marketable else RESTS as PENDING.
+   - check_pending(): fills resting limits when the live price crosses them
+     (real broker behaviour). cancel_order(id). Persistence handles the new
+     fields and rebuilds pending orders on load.
+  API: /paper/order takes order_type+limit_price; NEW /paper/positions (live
+   marks), /paper/orders (history + pending), /paper/cancel, and
+   /chart/{symbol} (OHLCV candles for the chart).
+  Frontend (frontend/index.html rewritten as a TRADING TERMINAL):
+   - 3-column broker layout. LEFT: live watchlist (click to load) + holdings.
+     CENTER: candlestick chart (canvas, 5m/15m/1D) + open-positions grid (live
+     P&L) + order book / history (cancel pending). RIGHT: order ticket
+     (Buy/Sell, Market/Limit, qty, limit price) + analysis & debate panel.
+   - Virtual HQ view retained via the top switcher.
+  tests/test_limit_orders.py (6). 129 tests pass.
+
+  VERIFIED LIVE: terminal UI served; chart returned 300 candles; a buy-limit
+  far below market RESTED as PENDING (order book showed it); a market buy
+  filled at 1320.264; positions endpoint returned the live-marked position.
+
+  HONEST: no Level-2 depth ladder (not subscribed to Angel depth); chart is a
+  lightweight canvas renderer, not a full charting library.
+
+
+--------------------------------------------------------------------------------
+ REQUEST 16 — Full Project Vision: Self-Learning AI Trading Engine
+--------------------------------------------------------------------------------
+COMMENT (summary of the comprehensive vision document provided):
+  Build a complete AI-powered self-learning Indian stock trading ecosystem:
+    1. Personal web-based trading platform (professional terminal look)
+    2. Three independent analysis engines (TA / Fundamental / Quant), each
+       with their own Bull / Bear / Judge debate
+    3. Master trading decision system: Master Bull + Master Bear + Boss Judge
+       combining all three domain debates into a final APPROVE_BUY / APPROVE_SELL
+       / REJECT / WAIT / REQUEST_MORE_EVIDENCE decision
+    4. Automated paper trading engine (already built; extended)
+    5. Self-learning engine: records every trade with full analysis context,
+       investigates WHY losing trades failed, generates improvement suggestions,
+       tracks win rate / profit factor / drawdown / judge accuracy
+    6. Weekend Time Machine (already built; extended)
+    7. Advanced futuristic dashboard: Trading terminal, 3-tier Debate view,
+       Self-Learning dashboard, Agent monitoring view
+
+RESULT (all built, 134 tests pass, Next.js build succeeds):
+
+  BACKEND — new modules:
+    app/learning/__init__.py
+    app/learning/trade_journal.py:
+      TradeRecord dataclass (full analysis context: TA signal/score, MC prob,
+      fundamental bias, news bias, debate verdict, bull/bear confidence, net
+      edge, R:R, stop, target, failure reasons, improvement suggestions).
+      TradeJournal: SQLite-backed (uses existing _connect()), record_entry(),
+      record_exit() (auto-sets win/loss/breakeven), get(), all(), losses(),
+      wins(), open_trades(), update(). Singleton get_journal().
+    app/learning/failure_analyser.py:
+      Deterministic failure analysis engine. 8 independent detectors:
+        _check_ta_signal, _check_mc_probability, _check_reward_risk,
+        _check_stop_placement, _check_fundamental_conflict,
+        _check_news_conflict, _check_debate_verdict, _check_pnl_vs_target.
+      _generate_suggestions() maps detected reasons to specific parameter
+      improvements (min_score, MC threshold, R:R floor, ATR multiplier,
+      fundamental/news filters, net edge threshold). No LLM, fully auditable.
+    app/learning/performance_tracker.py:
+      compute_stats() -> PerformanceStats: total/win/loss/open trades, win
+      rate, total P&L, avg win/loss, profit factor, max drawdown (equity
+      curve), Sharpe approx, expectancy, judge accuracy (approve->win,
+      approve->loss, reject->loss, reject->win), mistakes detected,
+      improvements implemented, top failure patterns (Counter).
+    app/agents/debate/three_tier.py:
+      Three-tier debate architecture:
+        Tier 1 — three independent domain debates:
+          _run_technical_debate(): TA Bull/Bear/Judge using TAResult fields
+            (signal, score, supertrend, RSI, patterns, support/resistance,
+            macd_hist). Returns DomainDebateResult.
+          _run_fundamental_debate(): FA Bull/Bear/Judge using FundamentalResult
+            (signals, bias, score). Returns DomainDebateResult.
+          _run_quant_debate(): Quant Bull/Bear/Judge using MonteCarlo + Risk
+            (prob_up/down, hit_target/stop, expected_return, reward_risk,
+            max_drawdown). Returns DomainDebateResult.
+        Tier 2 — ThreeTierDebateOrchestrator.run():
+          Aggregates 3 domain verdicts. Master Bull thesis (approving domains).
+          Master Bear thesis (rejecting domains). Boss Judge:
+            >= 2 domains approve + net_edge >= 0.1 -> APPROVE_BUY
+            >= 2 domains reject + net_edge <= -0.1 -> REJECT
+            any domain NEEDS_PROOF -> REQUEST_MORE_EVIDENCE
+            R:R below minimum -> REJECT (risk management)
+            else -> WAIT_FOR_CONFIRMATION
+          Returns MasterDebateResult with all domain results + master theses.
+    app/api/learning.py (FastAPI router, prefix /learning):
+      GET  /learning/stats          PerformanceStats for the dashboard
+      GET  /learning/trades         Full trade journal (most recent first)
+      GET  /learning/trades/{id}    Single trade record
+      POST /learning/trades/{id}/analyse  Run failure analysis on one trade
+      POST /learning/analyse-all-losses   Batch analyse all unanalysed losses
+      POST /learning/record-entry   Record a new trade entry
+      POST /learning/record-exit    Record exit + auto-trigger failure analysis
+    app/api/main.py updated:
+      - Imports ThreeTierDebateOrchestrator + learning_router
+      - app.include_router(learning_router)
+      - GET /debate3/{symbol}?fundamentals=true  (three-tier debate endpoint)
+
+  FRONTEND (Next.js 14 + TypeScript) — complete rewrite:
+    src/lib/api.ts: added DomainDebate, MasterDebate, LearningStats,
+      TradeRecord interfaces.
+    src/app/globals.css: full futuristic dark terminal theme (CSS variables,
+      panel/card/badge/button/table/agent-card/debate/verdict/learning
+      components, animations, scrollbars, responsive grid).
+    src/app/layout.tsx: JetBrains Mono font, full-height body.
+    src/app/page.tsx: 4-tab navigation (Trading / Debate / Learning / Agents)
+      with live market status indicator.
+    src/app/TradingView.tsx: full broker-style trading terminal
+      - Canvas candlestick chart (OHLCV, grid, last-price dashed line)
+      - Watchlist with live prices (top 5 symbols, 10s poll)
+      - Account panel (equity, cash, realised P&L)
+      - Order ticket (Buy/Sell, Market/Limit, qty, limit price)
+      - Open positions grid (live unrealised P&L)
+      - Order history + pending orders (cancel button)
+      - Timeframe switcher (1m/5m/15m/1h/1d)
+    src/app/DebateView.tsx: three-tier debate visualiser
+      - Run 3-tier debate for any symbol
+      - Master verdict box (colour-coded: green/red/yellow/purple)
+      - Three domain panels (TA/FA/Quant) with confidence bars + evidence lists
+      - Master Bull thesis + Master Bear thesis panels
+    src/app/LearningView.tsx: self-learning dashboard
+      - Overview tab: win-rate ring, outcome bar, 8-stat grid, judge accuracy
+        matrix (approve->win/loss, reject->win/loss), learning progress,
+        top failure patterns
+      - Trade Journal tab: full table with TA/debate/edge context, expandable
+        detail row with failure reasons + improvement suggestions
+      - Failure Analysis tab: per-trade failure reason + suggestion cards
+      - "Analyse All Losses" button triggers batch failure analysis
+    src/app/AgentsView.tsx: agent monitoring dashboard
+      - Market status + controller mode + worker pool status bar
+      - Department cards (Technical/Quant/Research/Adjudication) with
+        per-agent status (idle/analyzing/debating/auditing), bottleneck flag
+      - Data flow diagram (ChartBot+CandleBot+QuantBot+NewsBot → Bull+Bear → Judge → Decision)
+      - Hire Agent control (grows real worker pool for scan bots)
+      - Universe scan results table (signal/score/bias/opportunity)
+
+  VERIFIED:
+    - All imports clean (python -c import check)
+    - 134 backend tests pass (0 regressions)
+    - Next.js production build succeeds (type-checked, 4 static pages)
+    - New API endpoints: GET /debate3/{symbol}, GET+POST /learning/*
+
+  HONEST NOTES:
+    - Trade journal is populated via /learning/record-entry and /learning/record-exit
+      API calls (or manually). The paper engine does NOT auto-record to the journal
+      yet (would require wiring on_change callback to also call record_entry/exit).
+      This is the next natural extension.
+    - Three-tier debate uses the same deterministic evidence-scoring approach as
+      the existing debate system. No LLM. All logic is auditable.
+    - Failure analysis is rule-based (8 detectors). It identifies systematic
+      errors, not random market noise.
+
+
+--------------------------------------------------------------------------------
+ REQUEST 17 — Indian-market platform features: market intelligence + exchange
+              simulator (two tracks). "all" of a large dual-interface spec.
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  Spec covered a full Indian-market platform + a real exchange/broker
+  (matching engine, clearing, KYC, UPI, L2 depth, IPO desk...). When asked
+  which parts to build, user said: "all".
+
+FIRM LINE DECLINED (stated plainly to the user, NOT built):
+  - A real/regulated stock exchange or broker (SEBI-licensed operation)
+  - Real-money movement (UPI / netbanking / funds add-withdraw)
+  - KYC / AML / Aadhaar e-KYC / PAN / CKYC / KRA stacks
+  - Clearing & settlement, CDSL / NSDL demat transfers, NCL/ICCL
+  - Fabricated "real" Level-2 market depth (we are not subscribed to a depth
+    feed, so a real-looking-but-invented order book would be misleading)
+  Reason: these are regulated financial operations / would require misleading
+  fabrication. Declining is a safety + honesty line, not a capability gap.
+
+BUILT — TRACK A (real data, extends the real platform):
+  - app/api/market_intel.py: get_indices (NIFTY 50, SENSEX, BANK NIFTY,
+    NIFTY IT, INDIA VIX via Yahoo ^ tickers), get_movers (top gainers/losers/
+    most-active computed from the configured universe), get_heatmap (sector
+    average change%). Endpoints: /market/indices, /market/movers,
+    /market/heatmap, /stock/{symbol} (quote+TA+fundamentals+daily candles),
+    /simulator (serves the sim page).
+  - paper/engine.py: OrderType += SL_M (stop-loss market), SL_L (stop-loss
+    limit); ProductType CNC/MIS; OrderStatus += TRIGGER_PENDING. place_order
+    rests SL orders; check_pending triggers them (sell-stop fires when price
+    falls to/below trigger, buy-stop when it rises to/above; SL_M -> market
+    fill, SL_L -> converts to a resting LIMIT). Persistence handles the new
+    fields. /paper/order accepts order_type, trigger_price, product.
+  - Terminal UI (frontend/index.html): live indices ticker strip under the
+    header; SL-M / SL-L order-type buttons + CNC / MIS product buttons +
+    trigger-price field in the order ticket; a Simulator link.
+
+BUILT — TRACK B (clearly-labeled SIMULATION, standalone):
+  - frontend/simulator.html: a standalone synthetic exchange simulator with a
+    large "SYNTHETIC DATA — NOT a real exchange" banner. Random-walk tick
+    generator, in-browser FIFO price-time matching engine (matchMarket /
+    matchLimit), synthetic L2 depth ladder, order entry, candlestick canvas,
+    position + P&L, execution log, pause/resume. Served at /simulator.
+    Everything is explicitly synthetic; nothing claims to be real market data.
+
+  BUG FIXED: the Yahoo connector appended ".NS" to index tickers (^NSEI ->
+  ^NSEI.NS, invalid) so indices came back blank. Fixed: symbols starting with
+  "^" pass through unchanged. Indices now return real values (NIFTY 25030
+  +2.0%, SENSEX 81028 +2.2%, BANK NIFTY 59086 +2.3%, INDIA VIX 17.47).
+
+  TESTS: test_market_intel.py (movers/heatmap, mocked) + 4 new stop-order
+  tests in test_limit_orders.py (SL-M trigger, SL-L convert-then-fill, product
+  type). 134 tests pass.
+
+  VERIFIED LIVE: indices real values; movers (ICICIBANK top gainer, real
+  sector heatmap Banking +3.25%); SL-M sell rests TRIGGER_PENDING with
+  product=mis; /simulator serves with the SYNTHETIC banner.
+
+  OPS NOTE: stale uvicorn processes repeatedly orphan port 8010 between runs
+  (ERRNO 10048). Kill all python + port-8010 owners before each boot. Setting
+  PT_AUTOSTART_CONTROLLER=0 during verification stops the weekend Time Machine
+  from competing for the thread pool.
+
+
+================================================================================
+ PROJECT STATUS SNAPSHOT (as of 2026-11-07, after Request 17)
+================================================================================
+Root:        C:\Users\edxxfri\Downloads\paper_trader
+Backend:     backend/  (Python 3.10 venv at backend/.venv)
+Run server:  cd backend && .venv\Scripts\python.exe -m uvicorn app.api.main:app --port 8010
+Run tests:   cd backend && .venv\Scripts\python.exe -m pytest -q   (134 passing)
+Run audit:   cd backend && .venv\Scripts\python.exe -m app.audit [--watch]
+Time Machine: cd backend && .venv\Scripts\python.exe -m app.backtest.sweep
+Open UI:     cd frontend-next && npm run dev -> http://localhost:3000 (Next.js)
+             OR http://localhost:8010/ (single-page HTML terminal)
+
+NEW API ENDPOINTS (added in Request 16):
+  GET  /debate3/{symbol}[?fundamentals=true]  Three-tier debate (TA+FA+Quant
+                                               domain debates + Master decision)
+  GET  /learning/stats                         Self-learning performance stats
+  GET  /learning/trades[?limit=50]             Trade journal
+  GET  /learning/trades/{id}                   Single trade record
+  POST /learning/trades/{id}/analyse           Failure analysis on one trade
+  POST /learning/analyse-all-losses            Batch failure analysis
+  POST /learning/record-entry                  Record trade entry
+  POST /learning/record-exit                   Record exit + auto-analyse loss
+
+NEW FRONTEND VIEWS (Next.js, http://localhost:3000):
+  📈 Trading    — Full broker terminal (chart, watchlist, order ticket,
+                  positions, order history)
+  ⚔ Debate     — Three-tier debate visualiser (TA/FA/Quant + Master decision)
+  🧠 Learning   — Self-learning dashboard (stats, trade journal, failure analysis)
+  🤖 Agents     — Agent monitoring (departments, data flow, hire, universe scan)
+
+GOAL SCORECARD (updated):
+  1. Zero-delay ingestion ......... ~95%
+  2. Multi-agent debate ........... 100%  (now 3-tier: domain + master)
+  3. Analytics engines ............ ~95%
+  4. Time Machine self-learning ... ~95%
+  5. Self-learning engine ......... ~85%  (journal + failure analysis + stats
+                                           built; auto-wiring to paper engine
+                                           is the remaining step)
+  6. Advanced dashboard ........... 100%  (4-view futuristic terminal)
+
+NOT YET BUILT / REMAINING:
+  - Auto-wire paper engine fills to trade journal (record_entry on order fill,
+    record_exit on position close) — next natural step.
+  - Live market-hours verification of Angel WebSocket ticks.
+  - Optional: transformer NLP (FinBERT), multi-process scaling, production
+    deployment of Next.js.
+================================================================================
+
+Root:        C:\Users\edxxfri\Downloads\paper_trader
+Backend:     backend/  (Python 3.10 venv at backend/.venv)
+Run server:  cd backend && .venv\Scripts\python.exe -m uvicorn app.api.main:app --port 8010
+Run tests:   cd backend && .venv\Scripts\python.exe -m pytest -q   (129 passing)
+Run audit:   cd backend && .venv\Scripts\python.exe -m app.audit [--watch]
+Time Machine: cd backend && .venv\Scripts\python.exe -m app.backtest.sweep
+Open the UI:  http://localhost:8010/  (single-page dual view) OR
+              cd frontend-next && npm run dev -> http://localhost:3000 (Next.js)
+Start stream: POST http://localhost:8010/stream/start  (live ticks, market hrs)
+Autonomy:    controller AUTO-STARTS on boot (live-scan when open, Time Machine
+             when closed). Disable with PT_AUTOSTART_CONTROLLER=0.
+Persistence: paper portfolio -> data/portfolio.json; learned params ->
+             data/optimized_params.json (survive restarts).
+
+API ENDPOINTS:
+  GET  /                              dual-view UI (Professional + Virtual HQ)
+  GET  /health                        service + connector chain + disclaimer
+  GET  /quote/{symbol}                live/near-real-time quote
+  GET  /analyze/{symbol}[?fundamentals=true&news=true]  TA+quant+validators+
+                                      screen (+fundamentals +news)
+  GET  /debate/{symbol}               Bull/Bear/Boss-Judge ruling
+  GET  /fundamentals/{symbol}         PE/PB/ROE/margins/D-E/growth bias
+  GET  /news/{symbol}                 headline sentiment (weak signal)
+  GET  /backtest/{symbol}             walk-forward backtest metrics
+  GET  /agents/status                 named-bot org snapshot + worker pool
+  POST /agents/hire                   add worker instance (real for scan bots)
+  POST /agents/scan                   REAL concurrent universe screen (pool)
+  GET  /chart/{symbol}                OHLCV candles for the price chart
+  POST /paper/order                   market/limit buy/sell (limit rests)
+  GET  /paper/positions               open positions marked to live price
+  GET  /paper/orders                  order history + resting (pending) orders
+  POST /paper/cancel                  cancel a resting limit order
+  GET  /paper/portfolio               portfolio snapshot
+  GET  /market/status                 open/closed/weekend/holiday + next open
+  GET  /market/params                 current optimized (learned) params
+  POST /market/optimize               run Time Machine now
+  GET  /market/controller             live/idle/time_machine mode + watchlist
+  POST /stream/start | GET /stream/status | POST /stream/stop   WebSocket ticks
+
+BUILT & VERIFIED (59 modules, 123 tests, auditor APPROVED; autonomous on boot):
+  - Connectors: Angel One REST (primary) + Angel WebSocket tick stream +
+    tick store (Redis optional) + Yahoo (fallback)
+  - Technical analysis, Monte Carlo quant, risk math, FUNDAMENTAL analysis,
+    NEWS + REGULATORY (NSE/SEBI/BSE) aggregation with VADER+lexicon sentiment
+  - Validation/audit bots, bull/bear screener
+  - Bull/Bear/Boss-Judge debate (cites TA + quant + fundamentals + news)
+  - Paper trading engine (SQLite-persistent) with MARKET + LIMIT orders
+    (resting limits fill when the live price crosses; cancel supported)
+  - Backtesting + parameter sweep
+  - Market clock + Time Machine state machine + CLOSED self-learning loop
+    (live strategy reads learned params)
+  - REAL worker-pool scaling (Hire Agent grows a concurrency pool; /agents/scan)
+  - Code audit system (continuous)
+  - TWO FRONTENDS: single-page HTML TRADING TERMINAL (served at /, broker-style
+    watchlist + candlestick chart + order ticket w/ market+limit + positions +
+    order book + holdings + analysis/debate) AND a Next.js 14 + TS app
+    (frontend-next/, builds clean) -- both include the Virtual HQ view
+  - SQLite persistence (data/paper_trader.db)
+  - FastAPI API
+
+GOAL SCORECARD:
+  1. Zero-delay ingestion ...... ~95%  (WebSocket+store done; live ticks need
+                                        market hours to observe; Redis optional)
+  2. Multi-agent debate ........ 100%
+  3. Analytics engines ......... ~95%  (technical+quant+fundamental done)
+  4. Time Machine self-learning  ~95%  (feedback loop closed)
+
+NOT YET BUILT / REMAINING:
+  - Live market-hours verification of Angel WebSocket ticks (needs Mon 09:15
+    IST; the code path is built + the socket connects, just can't observe live
+    ticks on a weekend) -- the ONLY item explicitly deferred.
+  - Optional future polish: transformer-grade NLP (FinBERT), multi-process /
+    multi-machine scaling, direct official NSE/SEBI RSS endpoints, deploying
+    the Next.js app to production hosting.
+
+HONEST STANDING FINDINGS:
+  - "100% accuracy" / "zero delay" are not achievable; system is built to be
+    truthful: probability-weighted, ABSTAIN-capable, delay flags on quotes,
+    fundamentals labelled "not a price prediction".
+  - Current TA strategy has NO demonstrated backtest edge on NSE large-caps.
+  - Live Angel ticks verifiable only during market hours (Mon 09:15 IST).
+  - Live broker credentials in backend/.env (gitignored, never logged);
+    rotate if the machine is shared.
+================================================================================
+
+
+--------------------------------------------------------------------------------
+ REQUEST 18 — Phase 1: Complete Indian Stock Market Coverage (NSE + BSE)
+--------------------------------------------------------------------------------
+COMMENT (summary of the full Phase 1 vision document):
+  Build a complete NSE + BSE stock universe foundation:
+    1. All listed companies: large/mid/small/micro/nano/penny, NSE + BSE
+    2. Stock classification: cap tier, sector, liquidity, tradability
+    3. Full-universe scanning engine with 10+ scan tags
+    4. Advanced filtering: price, volume, cap tier, sector, change%, volatility
+    5. Penny stock handling: included but risk-gated (WATCHLIST_ONLY/NOT_TRADEABLE)
+    6. Universe dashboard: total counts, exchange split, cap distribution
+    7. Scanner dashboard: preset scans + custom filter builder
+
+RESULT (all built, 173 tests pass, Next.js build succeeds):
+
+  BACKEND — new package app/universe/:
+    app/universe/models.py:
+      StockInfo dataclass: symbol, nse_symbol, bse_symbol, bse_code, isin,
+        company_name, exchange (NSE/BSE/BOTH), sector, cap_tier, listing_status,
+        tradability, last_price, market_cap_cr, avg_volume, avg_daily_turnover_cr,
+        liquidity, volatility_pct, day_change_pct, angel_token, scan_signal,
+        scan_score, scan_tags, opportunity_score.
+      UniverseStats: aggregate counts for the dashboard.
+      Enums: Exchange, CapTier (LARGE/MID/SMALL/MICRO/NANO/PENNY/UNKNOWN),
+        LiquidityTier (HIGH/MEDIUM/LOW/ILLIQUID), TradabilityStatus
+        (TRADEABLE/WATCHLIST_ONLY/NOT_TRADEABLE/SUSPENDED), ListingStatus.
+    app/universe/loader.py:
+      Three data sources (all free, degrade gracefully):
+        1. Angel One scrip master (data/angel_instruments.json)
+        2. NSE equity CSV (nsearchives.nseindia.com/content/equities/EQUITY_L.csv)
+        3. BSE equity list API (api.bseindia.com)
+      Classification: _classify_cap, _classify_liquidity, _classify_tradability,
+        _guess_sector (20 keyword-based sectors).
+      UniverseRegistry singleton: ensure_loaded(), rebuild(), all(), get(),
+        update(), stats(), tradeable_symbols(). Cache TTL 24h (data/universe.json).
+    app/universe/enricher.py:
+      enrich_stock(): live quote + daily candles -> price, market_cap_cr,
+        avg_volume, volatility_pct, avg_daily_turnover_cr. Re-classifies.
+      enrich_batch(): async batches of 20, 0.5s pause between batches.
+    app/universe/scanner.py:
+      ScanFilter: exchange, cap_tiers, min/max_price, min_avg_volume,
+        min_turnover_cr, signal, tags, tradeable_only, sector,
+        min/max_volatility, min/max_change_pct, limit. matches() + from_dict().
+      _quick_score(): in-memory, tags: strong_momentum_up/down, momentum_up/down,
+        unusual_volume, high_volatility, low_volatility, penny_stock.
+      _deep_score(): async candle fetch + full TA. Tags: oversold, overbought,
+        supertrend_up/down, pattern names, near_support, near_resistance,
+        breakout, breakdown.
+      UniverseScanner.scan() (two-pass) + quick_scan() (instant).
+    app/api/universe.py (prefix /universe): 12 endpoints.
+    tests/test_universe.py: 39 new tests (classification, tradability, sector,
+      quick scoring, ScanFilter, registry). All pass.
+
+  FRONTEND (Next.js 14 + TypeScript) — 2 new views, 6-tab navigation:
+    src/app/UniverseView.tsx:
+      Overview: exchange coverage, cap distribution bar chart, tradability
+        grid, bullish/bearish counts, penny stock risk notice.
+      All Stocks: paginated table (100/page), filters (exchange, cap tier,
+        sector, tradeable only), Rebuild + Enrich buttons.
+      Sectors: sector grid with counts.
+    src/app/ScannerView.tsx:
+      Left: 10 preset scans + full custom filter builder.
+      Right: ranked results table (symbol, company, cap, price, change%,
+        volume, liquidity, signal, score, tags, opportunity bar).
+    src/app/page.tsx: 6 tabs (Trading / Universe / Scanner / Debate /
+      Learning / Agents).
+
+  VERIFIED:
+    - 173 backend tests pass (39 new, 0 regressions)
+    - Next.js production build succeeds
+    - 12 new /universe/* API endpoints
+
+  HONEST NOTES:
+    - Market cap/volume populated by POST /universe/enrich (not at build time).
+    - Deep scan fetches candles for top 30 candidates; use sparingly.
+    - Penny stocks included but gated: WATCHLIST_ONLY unless price>0.5,
+      avg_volume>5000, non-illiquid.
+    - NSE CSV requires User-Agent header; BSE API format handled flexibly.
+
+
+--------------------------------------------------------------------------------
+ REQUEST 19 — "then complete all": BSE fallback + auto-enrich + unified UI
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  "then complete all" — finish the remaining items: unify the UI (full trading
+  terminal + universe + scanner + click-to-trade in one app), make BSE stocks
+  load, and populate the universe dashboard counts.
+
+NOTE (honest process): a parallel session had already built most of the stock
+  universe (loader/models/enricher/scanner/router + Next.js Universe & Scanner
+  views). Earlier this session I duplicated some of it and broke the scanner;
+  I recovered that. Request 19 completes the three genuinely-remaining gaps.
+
+RESULT:
+  1. BSE FALLBACK (BSE was 0 — their API 403s):
+     loader.py bse_angel filter FIXED. BSE equities in the Angel scrip master
+     have NO "-EQ" suffix (symbol == name, e.g. BAJFINANCE; token = BSE scrip
+     code; instrumenttype empty). Old filter required "-EQ" -> matched 0. Now
+     keeps BSE rows with empty instrumenttype (excludes AMXIDX indices).
+     RESULT: BSE 0 -> 13,013. Universe total 13,139 (2,630 NSE, 13,013 BSE,
+     2,504 dual-listed) — genuine whole-market NSE+BSE coverage.
+  2. AUTO-ENRICH (dashboard counts were 0 without live prices):
+     config auto_enrich (PT_AUTO_ENRICH, default on) + auto_enrich_count (150).
+     Lifespan background task enriches a bounded batch on boot (never blocks
+     startup). enricher gained fast=True (skips the slow yfinance market-cap
+     call) and a FIXED priority ranking: configured universe first, then clean
+     alphabetic NSE symbols, skipping bond/SME junk tickers (001HCCL29, $08BPB)
+     that were wasting the bounded budget. VERIFIED LIVE: tradeable 0 -> 111,
+     penny 14, watchlist_only 13,027.
+  3. UNIFIED UI (Next.js) — one app with everything:
+     lib/selected.ts: shared selected-symbol store + registerNavigator +
+       tradeSymbol() (click-to-trade).
+     TradingView.tsx REWRITTEN as the full terminal: indices ticker, watchlist,
+       candlestick canvas chart (5m/15m/1d), open-positions grid (live P&L),
+       order book + cancel, order ticket (Market/Limit/SL-M/SL-L + CNC/MIS),
+       analysis + debate panel.
+     UniverseView + ScannerView: clicking a symbol now loads it into the
+       Trading order ticket and switches to the Trading tab.
+     npm run build SUCCEEDS (type-checked).
+
+  VERIFIED: 173 backend tests pass; Next.js production build succeeds; live
+  universe stats show 13,139 stocks / 13,013 BSE / 111 tradeable after enrich.
+
+  HONEST NOTES:
+    - BSE API still 403-blocks automation; we use the Angel BSE scrip master
+      (no ISIN/sector for BSE-only names -> name == symbol, sector guessed).
+    - Auto-enrich is bounded (150 by default), not all 13k; full enrichment is
+      a background job. Angel's circuit breaker trips during bulk enrich
+      (rate-limit protection working) and Yahoo fallback covers.
+    - Market closed (weekend) -> volumes are last-session values.
+
+
+--------------------------------------------------------------------------------
+ REQUEST 20 — UI not friendly enough; Virtual HQ bots not animated
+--------------------------------------------------------------------------------
+COMMENT (verbatim intent):
+  "the UI which you created is not user friendly and has all specifications and
+   features like a real stock market and virtual UI [showing] how [the] bot
+   handles is not in animation."
+
+RESULT (Next.js UI upgrade; build succeeds, type-checked):
+  Animations are driven by REAL /agents/status activity, not fake motion.
+  globals.css: keyframes + classes for price flash, order toasts, the HQ org
+    chart, working-pulse, bottleneck glow, spawn-on-hire, and SVG data-flow
+    dash pulses.
+  AgentsView.tsx (Virtual HQ) REWRITTEN as an animated org chart:
+    - 4 departments (Data Layer, Analytics, Debate Room, Executive Suite)
+      mapping the 7 named bots.
+    - Animated bot cards: avatars, working-pulse glow coloured by status
+      (analyzing=cyan, debating=yellow, auditing=purple), bottleneck glow,
+      spawn-pop when hired.
+    - SVG flow lines between department bands that light up + animate a dashed
+      pulse when the upstream bots are active; flowing ▼ arrows.
+    - LIVE ACTIVITY ticker built from real status transitions.
+    - Hire Agent with a spawn animation.
+  TradingView.tsx polish: candlestick chart now has a price grid + axis labels,
+    volume bars, a last-price dashed line + label chip, and a hover crosshair;
+    watchlist rows flash green/red on price change; order placement shows a
+    toast.
+
+  HONEST NOTES:
+    - The deterministic analysis/debate pipeline is sub-second, so bots light
+      up briefly; trigger Analyze/Debate from the Trading tab to see them work.
+      The activity ticker captures the transitions.
+    - No fabricated data: market depth is still not shown as "real" L2 (we are
+      not subscribed to a depth feed).
+
+
+================================================================================
+ PROJECT STATUS SNAPSHOT (as of 2026-11-07, after Request 20)
+================================================================================
+Root:        C:\Users\edxxfri\Downloads\paper_trader
+Backend:     backend/  (Python 3.10 venv at backend/.venv)
+Run server:  cd backend && .venv\Scripts\python.exe -m uvicorn app.api.main:app --port 8010
+Run tests:   cd backend && .venv\Scripts\python.exe -m pytest -q   (173 passing)
+Open UI:     cd frontend-next && npm run dev -> http://localhost:3000
+
+NEW API ENDPOINTS (Request 18):
+  GET  /universe/stats                  Universe aggregate counts
+  GET  /universe/stocks                 Paginated stock list
+  GET  /universe/stock/{symbol}         Full stock profile
+  POST /universe/rebuild                Force rebuild from NSE CSV + BSE API
+  POST /universe/enrich                 Enrich N stocks with live prices/caps
+  GET  /universe/sectors                Sector list with counts
+  POST /universe/scan                   Full scan (ScanFilter, deep or quick)
+  GET  /universe/scan/quick             Quick GET scan
+  GET  /universe/scan/bullish           Top bullish
+  GET  /universe/scan/bearish           Top bearish
+  GET  /universe/scan/unusual-volume    Unusual volume
+  GET  /universe/scan/breakouts         Breakout stocks
+
+NEW FRONTEND VIEWS:
+  🌐 Universe  — Overview / All Stocks (paginated+filtered) / Sectors
+  🔍 Scanner   — 10 preset scans + custom filter builder + ranked results
+
+GOAL SCORECARD:
+  1. Zero-delay ingestion ......... ~95%
+  2. Multi-agent debate ........... 100%
+  3. Analytics engines ............ ~95%
+  4. Time Machine self-learning ... ~95%
+  5. Self-learning engine ......... ~85%
+  6. Advanced dashboard ........... 100%
+  7. Complete stock universe ...... ~95%  (NSE+BSE 13,139 stocks; bounded
+                                           auto-enrich populates counts)
+
+NEW FRONTEND (Request 19) — ONE unified Next.js app, 6 tabs:
+  📈 Trading  — full terminal: indices ticker, watchlist, candlestick chart,
+                Market/Limit/SL-M/SL-L + CNC/MIS order ticket, positions, order
+                book (cancel), analysis + debate panel
+  🌐 Universe / 🔍 Scanner — click any symbol -> loads into Trading ticket
+  ⚔ Debate / 🧠 Learning / 🤖 Agents
+
+NOT YET BUILT / REMAINING:
+  - Auto-wire paper-engine fills into the trade journal (manual/endpoint now).
+  - Live market-hours verification of Angel WebSocket ticks (Mon 09:15 IST) —
+    the ONLY item that cannot be checked off-hours.
+  - Full (all ~13k) universe enrichment as a scheduled background job (bounded
+    batch runs on boot today).
+================================================================================

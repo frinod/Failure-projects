@@ -1,0 +1,23 @@
+# Paper Trader backend dependencies
+# Pinned for reproducibility.
+
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+pydantic==2.7.4
+# yfinance 0.2.40 is too old for Yahoo's current crumb/cookie auth and returns
+# empty responses. 1.8.0 works. Keep >=1.8.0.
+yfinance>=1.8.0
+pandas==2.2.2
+numpy==1.26.4
+httpx==0.27.0
+
+# Angel One SmartAPI (near-real-time primary data source)
+smartapi-python==1.5.5
+pyotp==2.10.0
+logzero==1.7.0
+websocket-client==1.9.2
+python-dotenv==1.0.1
+
+# Testing
+pytest==8.2.2
+pytest-asyncio==0.23.7
